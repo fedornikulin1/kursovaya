@@ -795,6 +795,11 @@
   .messenger.has-conversation .messenger-main {
     display: flex;
   }
+  .messenger.has-conversation {
+    flex: 0 1 auto;
+    grid-template-rows: minmax(0, auto);
+    border-bottom: 1px solid var(--line);
+  }
   .messenger-sidebar {
     border: 0;
   }
@@ -808,21 +813,26 @@
   }
   .conversation-avatar { width: 44px; height: 44px; }
   .messenger-back {
-    display: block;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
     color: #8191ac;
   }
   .messenger-header {
-    min-height: 72px;
-    padding: 13px 16px;
-    gap: 12px;
+    min-height: 58px;
+    padding: 6px 12px 6px 4px;
+    gap: 3px;
   }
+  .messenger-person { gap: 8px; min-height: 44px; }
   .messenger-person strong {
     font-size: 13px;
   }
   .messenger-person .avatar {
-    width: 35px;
-    height: 35px;
-    font-size: 15px;
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
   }
   .messenger-person small {
     font-size: 9px;
@@ -838,15 +848,32 @@
     font-size: 12px;
   }
   .messenger-history {
-    padding: 15px 17px;
+    flex: 0 1 auto;
+    padding: 8px 13px 10px;
   }
+  .conversation-start { margin: 2px 0 8px; }
+  .messenger-history:has(.message-date) .conversation-start { display: none; }
+  .message-date { margin: 5px 0 8px; }
+  .messenger-message { margin: 6px 0; }
   .messenger-bubble {
-    max-width: 90%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 8px;
+    min-width: 0;
+    max-width: 86%;
+    padding: 6px 9px 5px;
+    border-radius: 12px 12px 12px 4px;
   }
+  .is-own .messenger-bubble { border-radius: 12px 12px 4px; }
+  .messenger-bubble p { min-width: 0; line-height: 1.45; }
+  .messenger-bubble .messenger-offered-listing { flex-basis: 100%; }
+  .messenger-bubble small { margin: 0 0 0 auto; white-space: nowrap; }
   .messenger-composer-wrap {
-    padding: 9px 10px 10px;
+    padding: 7px 10px;
   }
   .composer-caption {
+    margin-top: 4px;
     font-size: 9px;
   }
   .accept-conversation {
