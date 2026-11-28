@@ -1,8 +1,29 @@
 {% extends "admin/change_form.html" %}
 
+{% block content_title %}
+  {% if original and not is_popup %}
+    <header class="workspace-heading admin-account-heading">
+      <div>
+        <h1>{{ original.get_full_name|default:original.get_username }}</h1>
+        <p>@{{ original.get_username }} <span class="admin-tag{% if original.is_active %} admin-tag-positive{% else %} admin-tag-negative{% endif %}">{% if original.is_active %}Активен{% else %}Вход закрыт{% endif %}</span></p>
+      </div>
+      {% if user.is_superuser and not original.is_superuser %}
+        {% if original.is_active %}
+          <a class="admin-link-button admin-danger-button" href="{% url 'admin:student_access' original.pk 'block' %}">{% include "components/icon.html" with name="lock" %} Заблокировать аккаунт</a>
+        {% else %}
+          <a class="admin-link-button admin-restore-button" href="{% url 'admin:student_access' original.pk 'restore' %}">Разблокировать аккаунт</a>
+        {% endif %}
+      {% endif %}
+    </header>
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}
+{% block content_subtitle %}{% if not original or is_popup %}{{ block.super }}{% endif %}{% endblock %}
 {% block object-tools-items %}
   {% if listing_history_url %}<li><a href="{{ listing_history_url }}">Объявления</a></li>{% endif %}
   {% if campus_history_url %}<li><a href="{{ campus_history_url }}">Чат кампуса</a></li>{% endif %}
   {% if private_history_url %}<li><a href="{{ private_history_url }}">Личные диалоги</a></li>{% endif %}
+  {% if has_change_permission %}<li><a href="{% url 'admin:auth_user_password_change' original.pk %}">Сбросить пароль</a></li>{% endif %}
   {{ block.super }}
 {% endblock %}

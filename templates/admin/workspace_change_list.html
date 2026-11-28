@@ -1,0 +1,9 @@
+{% extends "admin/change_list.html" %}
+{% block search %}
+  {{ block.super }}
+  {% if quick_filters %}
+    <nav class="admin-quick-filters" aria-label="Быстрые фильтры">
+      {% for filter in quick_filters %}<a href="{{ filter.url }}"{% if filter.current %} aria-current="true"{% endif %}>{{ filter.label }}</a>{% endfor %}
+    </nav>
+  {% endif %}
+{% endblock %}

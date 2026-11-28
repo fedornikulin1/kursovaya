@@ -4,20 +4,66 @@
   <div class="breadcrumbs"><a href="{% url 'admin:index' %}">Управление</a> › Статистика площадки</div>
 {% endblock %}
 
+{% block content_title %}
+  <header class="workspace-heading">
+    <div><h1>{{ title }}</h1><p>{% if monthly %}Вся история{% else %}{{ first_day|date:"d.m.Y" }} — {{ today|date:"d.m.Y" }}{% endif %}</p></div>
+    <a class="admin-link-button" href="?period={{ period }}&amp;format=csv">{% include "components/icon.html" with name="document" %} Скачать CSV</a>
+  </header>
+{% endblock %}
+
 {% block content %}
-  <form method="get" class="statistics-period">
-    <label for="statistics-period">Период</label>
-    <select name="period" id="statistics-period">
-      {% for value, label in periods.items %}<option value="{{ value }}"{% if value == period %} selected{% endif %}>{{ label }}</option>{% endfor %}
-    </select>
-    <button type="submit" class="button">Показать</button>
-  </form>
+  <nav class="admin-quick-filters statistics-period" aria-label="Период статистики">
+    {% for value, label in periods.items %}<a href="?period={{ value }}&amp;metric={{ selected }}"{% if value == period %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
   <dl class="admin-stats statistics-metrics">
-    <div class="admin-stat blue"><dt>Запросов с ответом</dt><dd>{{ answered_count }} из {{ request_count }}</dd></div>
-    <div class="admin-stat violet"><dt>Среднее время до первого ответа</dt><dd>{{ average_label }}</dd></div>
+    {% if series.listings %}<div class="admin-stat blue"><dt>Новых публикаций</dt><dd>{{ series.listings.total }}</dd></div>{% endif %}
+    {% if series.users %}<div class="admin-stat blue"><dt>Новых аккаунтов</dt><dd>{{ series.users.total }}</dd></div>{% endif %}
+    <div class="admin-stat blue"><dt>Сообщений в чате</dt><dd>{{ series.chat.total }}</dd></div>
+    <div class="admin-stat violet"><dt>Запросов с ответом</dt><dd>{{ answered_count }} из {{ request_count }}</dd>{% if response_rate != None %}<small>{{ response_rate }}% запросов</small>{% endif %}</div>
+    <div class="admin-stat violet"><dt>Среднее время до ответа</dt><dd>{{ average_label }}</dd></div>
     <div class="admin-stat green"><dt>Подтверждённых передач</dt><dd>{{ confirmed_transfers }}</dd></div>
   </dl>
-  <p>Период определяется по дате создания запроса или встречи. Время считаем по первому ответу другого пользователя среди запросов, на которые ответили.</p>
-  <p>Публичные ответы учитываются за весь период хранения чата. Личные отклики учитываются с момента запуска статистики.</p>
-  <p>Передача учитывается, когда автор отметил передачу, а получатель подтвердил получение. Сюда входят и вещи, переданные на время.</p>
+  <section class="admin-panel statistics-chart" aria-labelledby="statistics-chart-title">
+    <header><h2 id="statistics-chart-title">Динамика{% if monthly %} по месяцам{% else %} по дням{% endif %}</h2></header>
+    <div class="statistics-chart-body">
+      <nav class="admin-quick-filters statistics-series" aria-label="Показатель">
+        {% for key, item in series.items %}<a href="?period={{ period }}&amp;metric={{ key }}"{% if key == selected %} aria-current="true"{% endif %}>{{ item.label }}</a>{% endfor %}
+      </nav>
+      <p class="statistics-total"><strong>{{ active.total }}</strong> за выбранный период</p>
+      {% if active.total %}
+        <div class="statistics-chart-scroll">
+          <div class="statistics-axis" aria-hidden="true"><span>{{ scale }}</span><span>0</span></div>
+          <div class="statistics-columns{% if monthly %} is-monthly{% endif %}" aria-hidden="true">
+            {% for row in chart %}
+              <div class="statistics-column">
+                <span class="statistics-bar" style="--bar-percent: {{ row.percent }}%" title="{{ row.date|date:'d.m.Y' }} · {{ row.count }}"></span>
+                <span class="statistics-tick">{% if row.tick %}{% if monthly %}{{ row.date|date:"m.y" }}{% else %}{{ row.date|date:"d.m" }}{% endif %}{% endif %}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <details class="statistics-data">
+          <summary>Точные значения</summary>
+          <table><thead><tr><th scope="col">Период</th><th scope="col">{{ active.label }}</th></tr></thead>
+          <tbody>{% for row in chart %}<tr><th scope="row">{% if monthly %}{{ row.date|date:"m.Y" }}{% else %}{{ row.date|date:"d.m.Y" }}{% endif %}</th><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table>
+        </details>
+      {% else %}
+        <p class="statistics-empty">За этот период событий нет.</p>
+      {% endif %}
+    </div>
+  </section>
+  <div class="admin-queues statistics-breakdowns">
+    {% for breakdown in breakdowns %}
+      <section class="admin-panel">
+        <header><h2>{{ breakdown.title }}</h2></header>
+        <dl>{% for label, count in breakdown.rows %}<div><dt>{{ label }}</dt><dd>{{ count }}</dd></div>{% empty %}<div><dt>За этот период записей нет.</dt><dd></dd></div>{% endfor %}</dl>
+      </section>
+    {% endfor %}
+  </div>
+  <details class="statistics-data statistics-method">
+    <summary>Как считаются показатели</summary>
+    <p>Публикации считаются по дате первой публикации, новые аккаунты по дате регистрации. Запросы, передачи и обращения относятся к периоду по дате их создания. В разбивке показаны текущие статусы записей из выбранного периода.</p>
+    <p>Время ответа считаем от запроса до первого публичного или личного отклика другого пользователя. Личные отклики учитываются с момента запуска статистики.</p>
+    <p>Передача учитывается после подтверждения обеими сторонами. Ответы поддержки на жалобы считаются отдельно от обычных обращений.</p>
+  </details>
 {% endblock %}

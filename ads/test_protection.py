@@ -148,3 +148,32 @@ class ProtectionTests(TestCase):
             "post": "yes", "csrfmiddlewaretoken": csrf_token,
         }).status_code, 302)
         self.assertFalse(get_user_model().objects.filter(pk=self.student.pk).exists())
+
+    def test_admin_can_block_and_restore_from_account_page_with_audit_reason(self):
+        account_url = reverse("admin:auth_user_change", args=[self.student.pk])
+        block = reverse("admin:student_access", args=[self.student.pk, "block"])
+        restore = reverse("admin:student_access", args=[self.student.pk, "restore"])
+        self.peer.is_staff = True
+        self.peer.save(update_fields=["is_staff"])
+        self.client.force_login(self.peer)
+        self.assertEqual(self.client.post(block, {"reason": "Проверка доступа"}).status_code, 403)
+
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(account_url), block)
+        self.assertContains(self.client.get(block), "Причина для журнала")
+        self.assertEqual(self.client.post(block, {}).status_code, 200)
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.is_active)
+        self.assertEqual(self.client.post(reverse("admin:student_access", args=[self.admin.pk, "block"]), {
+            "reason": "Проверка доступа",
+        }).status_code, 403)
+        refresh = RefreshToken.for_user(self.student)
+        self.assertRedirects(self.client.post(block, {"reason": "Проверка жалобы"}), account_url)
+        self.student.refresh_from_db()
+        self.assertFalse(self.student.is_active)
+        self.assertTrue(BlacklistedToken.objects.filter(token__jti=refresh["jti"]).exists())
+        self.assertContains(self.client.get(account_url), restore)
+        self.assertRedirects(self.client.post(restore, {"reason": "Проверка завершена"}), account_url)
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.is_active)
+        self.assertTrue(LogEntry.objects.filter(user=self.admin, change_message__contains="Проверка завершена").exists())

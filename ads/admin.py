@@ -9,13 +9,15 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, render
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.utils.html import format_html
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
 from config.admin_site import WorkspaceAdminMixin
-from .authentication import APPROVED_STUDENTS, block_account, revoke_refresh_tokens
+from .authentication import APPROVED_STUDENTS, block_account, revoke_refresh_tokens, set_account_access
 from .models import Ad, AdImage, Category, Favorite, Message, Response, Review, UserProfile
 from .validators import MAX_IMAGES
 
@@ -57,9 +59,13 @@ class AdImageInline(admin.TabularInline):
 @admin.register(Ad)
 class AdAdmin(WorkspaceAdminMixin, admin.ModelAdmin):
     list_display_links = ["title"]
-    list_display = ["thumbnail", "title", "category", "author", "price", "status", "created_at"]
+    list_display = ["thumbnail", "title", "category", "author_link", "listing_price", "listing_status", "created_at"]
     list_filter = ["category", "status", "kind", "moderation_hidden"]
-    search_fields = ["title", "description", "author__username"]
+    search_fields = [f"{field}__search_lower__contains" for field in ("title", "description", "author__username")]
+    search_help_text = "Название, описание или автор"
+    quick_filter_field = "status__exact"
+    quick_filter_choices = [("", "Все статусы"), *Ad.Status.choices]
+    show_facets = admin.ShowFacets.NEVER
     inlines = [AdImageInline]
     list_select_related = ["category", "author"]
     autocomplete_fields = ["author"]
@@ -71,6 +77,32 @@ class AdAdmin(WorkspaceAdminMixin, admin.ModelAdmin):
         if obj.cover:
             return format_html('<img class="admin-listing-thumb" src="{}" alt="">', obj.cover.url)
         return "—"
+
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        users = self.admin_site.get_model_admin(get_user_model())
+        return columns if users.has_view_or_change_permission(request) else [
+            "author" if column == "author_link" else column for column in columns
+        ]
+
+    @admin.display(description="Автор", ordering="author__username")
+    def author_link(self, obj):
+        return format_html('<a href="{}">{}</a>', reverse("admin:auth_user_change", args=[obj.author_id]), obj.author)
+
+    @admin.display(description="Цена", ordering="price")
+    def listing_price(self, obj):
+        return obj.price_label
+
+    @admin.display(description="Статус", ordering="status")
+    def listing_status(self, obj):
+        if obj.moderation_hidden:
+            tone, label = "admin-tag-negative", "Скрыто модератором"
+        elif obj.status == Ad.Status.ACTIVE and not obj.author.is_active:
+            tone, label = "admin-tag-negative", "Вход автора закрыт"
+        else:
+            tone = "admin-tag-positive" if obj.status == Ad.Status.ACTIVE else ""
+            label = obj.get_status_display()
+        return format_html('<span class="admin-tag {}">{}</span>', tone, label)
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request).prefetch_related("images")
@@ -142,11 +174,20 @@ User = get_user_model()
 admin.site.unregister(User)
 
 
+class AccountAccessForm(forms.Form):
+    reason = forms.CharField(label="Причина для журнала", max_length=200, widget=forms.Textarea(attrs={"rows": 3}))
+
+
 @admin.register(User)
 class CampusUserAdmin(WorkspaceAdminMixin, UserAdmin):
     inlines = [ProfileInline]
-    list_display = ["username", "email", "first_name", "last_name", "is_active", "is_staff"]
+    list_display = ["username", "name", "email", "access_status", "access_link"]
     list_filter = ["is_active", "is_staff", "groups", "date_joined"]
+    search_fields = [f"{field}__search_lower__contains" for field in ("username", "first_name", "last_name", "email")]
+    search_help_text = "Логин, имя, фамилия или почта"
+    quick_filter_field = "is_active__exact"
+    quick_filter_choices = (("", "Все аккаунты"), ("1", "Активные"), ("0", "Вход закрыт"))
+    show_facets = admin.ShowFacets.NEVER
     change_form_template = "admin/student_change_form.html"
     actions = ["approve_students", "block_accounts", "unblock_accounts"]
 
@@ -158,6 +199,45 @@ class CampusUserAdmin(WorkspaceAdminMixin, UserAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return request.user.is_superuser and (obj is None or not obj.is_superuser)
+
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        return columns if request.user.is_superuser else [column for column in columns if column != "access_link"]
+
+    @admin.display(description="Имя")
+    def name(self, account):
+        return account.get_full_name() or "Не указано"
+
+    @admin.display(description="Доступ", ordering="is_active")
+    def access_status(self, account):
+        if account.is_superuser:
+            return format_html('<span class="admin-tag">{}</span>', "Суперадминистратор")
+        return format_html(
+            '<span class="admin-tag {}">{}</span>',
+            "admin-tag-positive" if account.is_active else "admin-tag-negative",
+            "Активен" if account.is_active else "Вход закрыт",
+        )
+
+    @admin.display(description="Действие")
+    def access_link(self, account):
+        if account.is_superuser:
+            return ""
+        action = "block" if account.is_active else "restore"
+        return format_html(
+            '<a class="{}" href="{}">{}</a>',
+            "admin-danger-text" if account.is_active else "admin-restore-text",
+            reverse("admin:student_access", args=[account.pk, action]),
+            "Заблокировать" if account.is_active else "Разблокировать",
+        )
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is None:
+            return fieldsets
+        return [
+            (label, {**options, "fields": [field for field in options["fields"] if field not in {"password", "is_active"}]})
+            for label, options in fieldsets
+        ]
 
     def get_actions(self, request):
         actions = super().get_actions(request)
@@ -198,11 +278,49 @@ class CampusUserAdmin(WorkspaceAdminMixin, UserAdmin):
     def get_urls(self):
         return [
             path(
+                "<int:object_id>/access/<str:action>/",
+                self.admin_site.admin_view(require_http_methods(["GET", "HEAD", "POST"])(self.account_access)),
+                name="student_access",
+            ),
+            path(
                 "<int:object_id>/dialogues/",
                 self.admin_site.admin_view(never_cache(self.private_dialogues)),
                 name="student_dialogues",
             )
         ] + super().get_urls()
+
+    def account_access(self, request, object_id, action):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        if action not in ("block", "restore"):
+            raise Http404
+        account = get_object_or_404(User, pk=object_id)
+        if account.is_superuser or account.pk == request.user.pk:
+            raise PermissionDenied
+        active = action == "restore"
+        label = "Разблокировать аккаунт" if active else "Заблокировать аккаунт"
+        back_url = reverse("admin:auth_user_change", args=[account.pk])
+        form = AccountAccessForm(request.POST if request.method == "POST" else None)
+        if form.is_valid():
+            with transaction.atomic():
+                try:
+                    account, changed = set_account_access(object_id, actor=request.user, active=active)
+                except ValidationError as error:
+                    form.add_error(None, error)
+                else:
+                    if changed:
+                        event = "Блокировка снята" if active else "Вход заблокирован, токены обновления отозваны"
+                        self.log_change(request, account, f"{event}. Причина: {form.cleaned_data['reason']}")
+                        self.message_user(request, event, messages.SUCCESS)
+                    return redirect(back_url)
+        return render(request, "admin/student_access.html", {
+            **self.admin_site.each_context(request),
+            "title": label,
+            "account": account,
+            "restoring": active,
+            "form": form,
+            "back_url": back_url,
+        })
 
     def private_dialogues(self, request, object_id):
         if not request.user.is_superuser:
@@ -257,11 +375,15 @@ class CampusUserAdmin(WorkspaceAdminMixin, UserAdmin):
         self.message_user(request, "Выбранные аккаунты заблокированы.")
 
     @admin.action(description="Снять блокировку аккаунтов", permissions=["change"])
+    @transaction.atomic
     def unblock_accounts(self, request, queryset):
-        for account in queryset.filter(is_superuser=False, is_active=False):
-            account.is_active = True
-            account.save(update_fields=["is_active"])
-            self.log_change(request, account, "Блокировка снята")
+        for account_id in queryset.filter(is_superuser=False, is_active=False).values_list("pk", flat=True):
+            try:
+                account, changed = set_account_access(account_id, actor=request.user, active=True)
+            except ValidationError:
+                continue
+            if changed:
+                self.log_change(request, account, "Блокировка снята")
         self.message_user(request, "Блокировка выбранных аккаунтов снята.")
 
 

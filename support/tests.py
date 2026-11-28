@@ -428,13 +428,13 @@ class SupportTests(TestCase):
         url = reverse("admin:campus_search")
         self.assertEqual(self.client.get(url, {"q": "Тестовый"}).status_code, 302)
         self.client.force_login(self.staff)
-        response = self.client.get(url, {"q": "Тестовый"})
+        response = self.client.get(url, {"q": "тестовый"})
         self.assertContains(response, ticket.subject)
         self.assertNotContains(response, listing.title)
         self.assertNotContains(self.client.get(reverse("admin:index")), listing.title)
 
         self.client.force_login(self.root)
-        response = self.client.get(url, {"q": "Тестовый"})
+        response = self.client.get(url, {"q": "тестовый"})
         self.assertContains(response, reverse("admin:ads_ad_change", args=[listing.pk]))
         self.assertContains(response, reverse("admin:support_contentreport_change", args=[report.pk]))
         response = self.client.get(reverse("admin:index"))
@@ -443,6 +443,8 @@ class SupportTests(TestCase):
         self.assertEqual(self.client.get(reverse("admin:ads_ad_changelist"), {
             "status__exact": Ad.Status.ACTIVE, "moderation_hidden__exact": "0",
         }).status_code, 200)
+        response = self.client.get(reverse("admin:ads_ad_changelist"), {"q": "тестовый"})
+        self.assertContains(response, listing.title)
 
     def test_closed_admin_reply_requires_explicit_reopen(self):
         ticket = self.make_ticket()

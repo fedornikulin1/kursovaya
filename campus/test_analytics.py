@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -60,4 +61,20 @@ class CampusStatisticsTests(TestCase):
         self.assertContains(response, "2 из 3")
         self.assertEqual(response.context["average_response_time"], timedelta(minutes=15))
         self.assertEqual(response.context["confirmed_transfers"], 2)
-        self.assertContains(self.client.get(url, {"period": "all"}), "2 из 4")
+        all_time = self.client.get(url, {"period": "all"})
+        self.assertContains(all_time, "2 из 4")
+        self.assertContains(all_time, "Динамика по месяцам")
+        self.assertEqual(all_time.context["series"]["requests"]["total"], 4)
+        self.assertEqual(response.context["series"]["listings"]["total"], 1)
+        export = self.client.get(url, {"period": "7", "format": "csv"})
+        self.assertIn("doska-statistics-7.csv", export["Content-Disposition"])
+        self.assertEqual(len(export.content.decode("utf-8-sig").splitlines()), 8)
+
+        staff.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="campus", codename__in=["view_campusmessage", "view_meeting"],
+        ))
+        self.client.force_login(staff)
+        partial = self.client.get(url, {"metric": "listings"})
+        self.assertEqual(partial.context["selected"], "chat")
+        self.assertNotIn("listings", partial.context["series"])
+        self.assertNotContains(self.client.get(url, {"format": "csv"}), "Новые аккаунты")

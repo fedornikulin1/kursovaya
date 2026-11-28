@@ -5,12 +5,21 @@ from ads.models import Message
 from .models import CampusMessage, Meeting
 
 
-def campus_metrics(since=None):
+def confirmed_meetings():
+    return Meeting.objects.filter(status__in=(
+        Meeting.Status.ON_LOAN, Meeting.Status.RETURN_PENDING, Meeting.Status.COMPLETED,
+    ))
+
+
+def campus_metrics(since=None, until=None):
     requests = CampusMessage.objects.filter(kind=CampusMessage.Kind.WANTED)
-    meetings = Meeting.objects.all()
+    meetings = confirmed_meetings()
     if since is not None:
         requests = requests.filter(created_at__gte=since)
         meetings = meetings.filter(created_at__gte=since)
+    if until is not None:
+        requests = requests.filter(created_at__lt=until)
+        meetings = meetings.filter(created_at__lt=until)
 
     public_replies = CampusMessage.objects.filter(
         reply_to_id=OuterRef("pk"), created_at__gte=OuterRef("created_at"),
@@ -29,7 +38,4 @@ def campus_metrics(since=None):
         answered_count=Count("pk", filter=Q(first_reply__isnull=False)),
         average_response_time=Avg(response_times),
     )
-    confirmed_transfers = meetings.filter(status__in=[
-        Meeting.Status.ON_LOAN, Meeting.Status.RETURN_PENDING, Meeting.Status.COMPLETED,
-    ]).count()
-    return {**request_metrics, "confirmed_transfers": confirmed_transfers}
+    return {**request_metrics, "confirmed_transfers": meetings.count()}

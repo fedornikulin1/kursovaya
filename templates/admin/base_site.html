@@ -6,8 +6,8 @@
 {% block extrastyle %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'ads/css/admin-campus.css' %}?v=4">
-  <link rel="stylesheet" href="{% static 'ads/css/admin-workspace.css' %}?v=4">
-  <script defer src="{% static 'ads/js/admin-workspace.js' %}?v=1"></script>
+  <link rel="stylesheet" href="{% static 'ads/css/admin-workspace.css' %}?v=5">
+  <script defer src="{% static 'ads/js/admin-workspace.js' %}?v=2"></script>
 {% endblock %}
 {% block branding %}
   <div id="site-name"><a href="{% url 'admin:index' %}"><span class="admin-brand-mark">{% include "components/icon.html" with name="grid" %}</span><span>доска<small>Управление</small></span></a></div>

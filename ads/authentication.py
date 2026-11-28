@@ -30,8 +30,12 @@ def revoke_refresh_tokens(account):
         BlacklistedToken.objects.get_or_create(token=token)
 
 
-@transaction.atomic
 def block_account(account_id, *, actor):
+    return set_account_access(account_id, actor=actor, active=False)
+
+
+@transaction.atomic
+def set_account_access(account_id, *, actor, active):
     if not actor.is_superuser or account_id == actor.pk:
         raise PermissionDenied
     account = get_user_model().objects.select_for_update().filter(pk=account_id).first()
@@ -39,12 +43,13 @@ def block_account(account_id, *, actor):
         raise ValidationError("Аккаунт удалён.")
     if account.is_superuser:
         raise PermissionDenied
-    if not account.is_active:
+    if account.is_active == active:
         return account, False
-    account.is_active = False
+    account.is_active = active
     account.save(update_fields=["is_active"])
-    EmailConfirmation.objects.filter(user=account).delete()
-    revoke_refresh_tokens(account)
+    if not active:
+        EmailConfirmation.objects.filter(user=account).delete()
+        revoke_refresh_tokens(account)
     return account, True
 
 

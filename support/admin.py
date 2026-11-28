@@ -55,7 +55,7 @@ class SupportTicketAdmin(WorkspaceAdminMixin, admin.ModelAdmin):
     list_display = ["number", "subject", "user", "topic", "status", "updated_at"]
     list_display_links = ["number", "subject"]
     list_filter = ["status", "topic", "created_at"]
-    search_fields = ["subject", "user__username", "user__email"]
+    search_fields = [f"{field}__search_lower__contains" for field in ("subject", "user__username", "user__email")]
     list_select_related = ["user"]
     readonly_fields = [
         "user",
@@ -183,7 +183,7 @@ class ContentReportAdmin(WorkspaceAdminMixin, admin.ModelAdmin):
     list_display = ["target_label", "kind", "reason", "status", "reporter", "created_at"]
     list_filter = ["status", "kind", "reason", "created_at"]
     list_select_related = ["reporter"]
-    search_fields = ["target_label", "target_author", "reporter__username"]
+    search_fields = [f"{field}__search_lower__contains" for field in ("target_label", "target_author", "reporter__username")]
     readonly_fields = [
         "reporter", "kind", "reason", "created_at", "updated_at", "target_link",
         "target_excerpt_text", "complaint_text", "ticket_link",
