@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="{% static 'ads/css/iteration.css' %}?v=8">
     <script defer src="{% static 'ads/js/photo-editor.js' %}?v=8"></script>
     <script defer src="{% static 'ads/js/interface.js' %}?v=8"></script>
-    <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=8">
     <script defer src="{% static 'ads/js/help.js' %}?v=5"></script>
     <link rel="stylesheet" href="{% static 'ads/css/campus.css' %}?v=4">
     <script defer src="{% static 'ads/js/campus.js' %}?v=2"></script>
@@ -108,7 +108,6 @@
         <span class="page-scroll-percent" data-scroll-percent aria-hidden="true">0%</span>
       </div>
     </header>
-    {% block page_widgets %}{% endblock %}
     <main id="main" class="shell main-content">
       {% if messages %}
         <div class="flash-stack" aria-live="polite">
@@ -165,6 +164,9 @@
         <span>Профиль</span>
       </a>
     </nav>
-    <button type="button" class="scroll-to-top" data-scroll-to-top aria-label="К началу страницы" title="Наверх">{% include "components/icon.html" with name="arrow" %}</button>
+    <div class="page-corner-actions">
+      <button type="button" class="scroll-to-top" data-scroll-to-top aria-label="К началу страницы" title="Наверх">{% include "components/icon.html" with name="arrow" %}</button>
+      {% block page_widgets %}{% endblock %}
+    </div>
   </body>
 </html>

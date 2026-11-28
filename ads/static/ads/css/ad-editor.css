@@ -4,14 +4,8 @@
 }
 
 .ad-tip {
-  --tip-edge: 18px;
-  --tip-bottom: 18px;
-  --tip-launcher-size: 52px;
-  --tip-gap: 10px;
-  position: fixed;
-  right: calc(var(--tip-edge) + var(--tip-launcher-size) + var(--tip-gap) + env(safe-area-inset-right, 0px));
-  bottom: calc(var(--tip-bottom) + (var(--tip-launcher-size) - 36px) / 2 + env(safe-area-inset-bottom, 0px));
-  z-index: 35;
+  position: relative;
+  pointer-events: auto;
 }
 
 .ad-tip-trigger {
@@ -38,9 +32,9 @@
 
 .ad-tip-panel {
   position: absolute;
-  right: calc(0px - var(--tip-launcher-size) - var(--tip-gap));
-  bottom: calc(100% + 13px);
-  width: min(342px, calc(100vw - 2 * var(--tip-edge) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px)));
+  right: 0;
+  bottom: calc(100% + 16px);
+  width: min(342px, calc(100vw - 2 * var(--page-corner-margin) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px)));
   padding: 17px 18px 13px;
   border: 1px solid #badcc5;
   border-radius: 16px;
@@ -148,7 +142,3 @@
 .ad-tip-close:hover, .ad-tip-next:hover { background: #d9eddf; }
 .ad-tip-close .icon { width: 13px; height: 13px; }
 .ad-tip :is(a, button, summary):focus-visible { outline: 2px solid #348158; outline-offset: 2px; }
-
-@media (max-width: 700px) {
-  .ad-tip { --tip-edge: 12px; --tip-bottom: 78px; --tip-launcher-size: 44px; }
-}

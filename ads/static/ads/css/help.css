@@ -2,11 +2,19 @@
 .mobile-help-link {
   display: none;
 }
-.scroll-to-top {
+.page-corner-actions {
+  --page-corner-margin: 18px;
   position: fixed;
-  right: calc(18px + env(safe-area-inset-right, 0px));
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  right: calc(var(--page-corner-margin) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--page-corner-margin) + env(safe-area-inset-bottom, 0px));
   z-index: 21;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.page-corner-actions:has(.ad-tip) { z-index: 35; }
+.scroll-to-top {
   display: grid;
   place-items: center;
   width: 52px;
@@ -669,9 +677,11 @@
   }
 }
 @media (max-width: 700px) {
+  .page-corner-actions {
+    --page-corner-margin: 12px;
+    bottom: calc(var(--mobile-nav-height) + var(--page-corner-margin));
+  }
   .scroll-to-top {
-    right: calc(12px + env(safe-area-inset-right, 0px));
-    bottom: calc(var(--mobile-nav-height) + 12px);
     width: 44px;
     height: 44px;
   }
