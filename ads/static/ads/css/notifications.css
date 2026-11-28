@@ -64,16 +64,16 @@
   position: absolute;
   z-index: 85;
   inset-inline-end: 0;
-  top: calc(100% + 15px);
+  top: calc(100% + 10px);
   display: flex;
   flex-direction: column;
-  width: min(420px, calc(100vw - 32px));
-  max-height: min(520px, calc(100dvh - 155px));
+  width: min(316px, calc(100vw - 32px));
+  max-height: min(440px, calc(100dvh - 150px));
   overflow: hidden;
   color: var(--ink);
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: 0 18px 48px #132c5726;
 }
 .notification-menu[open] .notification-panel {
@@ -90,8 +90,8 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 10px 13px;
 }
 .notification-panel-header { border-bottom: 1px solid var(--line); }
 .notification-panel-header h2 { margin: 0; font-size: 17px; line-height: 1.2; }
@@ -102,18 +102,18 @@
 .notification-panel-list { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .notification-panel-list:empty { display: none; }
 .notification-panel .board-notification-row {
-  grid-template-columns: 34px minmax(0, 1fr) 14px;
-  gap: 4px 10px;
-  padding: 12px 15px;
+  grid-template-columns: 30px minmax(0, 1fr) 14px;
+  gap: 3px 8px;
+  padding: 9px 12px;
 }
-.notification-panel .board-notification-icon { height: 34px; align-self: start; }
+.notification-panel .board-notification-icon { height: 30px; border-radius: 9px; align-self: start; }
 .notification-panel .board-notification-row time { grid-column: 2; grid-row: 2; }
 .notification-panel .board-notification-row > .icon { grid-column: 3; grid-row: 1; }
-.notification-panel .board-notification-actions { padding-inline: 59px 15px; }
+.notification-panel .board-notification-actions { padding: 0 12px 9px 50px; }
 .notification-panel-footer { justify-content: center; border-top: 1px solid var(--line); }
 .notification-panel-footer a:hover { text-decoration: underline; }
 .notification-empty,
-.notification-feedback { padding: 14px 16px; margin: 0; color: #596a83; font-size: 13px; }
+.notification-feedback { padding: 11px 13px; margin: 0; color: #596a83; font-size: 13px; }
 .notification-feedback:not([hidden]) { background: #f0f5ff; }
 .notification-feedback.is-error { color: #a42630; background: #fff3f3; }
 
