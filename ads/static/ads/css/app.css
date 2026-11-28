@@ -1964,14 +1964,6 @@ input[type="file"]::file-selector-button {
     display: none;
   }
   .header-actions .btn-publish {
-    min-height: 37px;
-    font-size: 10px;
-    padding: 10px;
-  }
-  .btn-publish .icon {
-    width: 15px;
-  }
-  .header-actions .btn-publish span {
     display: none;
   }
   .header-actions > .btn-quiet {

@@ -15,7 +15,7 @@
     {% endif %}
     <script src="{% static 'ads/js/boot.js' %}?v=3"></script>
     <link rel="stylesheet" href="{% static 'ads/css/tailwind.css' %}">
-    <link rel="stylesheet" href="{% static 'ads/css/app.css' %}?v=20261112-r7">
+    <link rel="stylesheet" href="{% static 'ads/css/app.css' %}?v=20261112-r8">
     <script defer src="{% static 'ads/js/app.js' %}?v=7"></script>
     <link rel="stylesheet" href="{% static 'ads/css/refinements.css' %}?v=5">
     <script defer src="{% static 'ads/js/selects.js' %}?v=9"></script>
@@ -26,7 +26,7 @@
     <script defer src="{% static 'ads/js/interface.js' %}?v=8"></script>
     <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=6">
     <script defer src="{% static 'ads/js/help.js' %}?v=4"></script>
-    <link rel="stylesheet" href="{% static 'ads/css/campus.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'ads/css/campus.css' %}?v=4">
     <script defer src="{% static 'ads/js/campus.js' %}?v=2"></script>
     <link rel="stylesheet" href="{% static 'ads/css/micro.css' %}?v=2">
     <script defer src="{% static 'ads/js/micro.js' %}?v=1"></script>
@@ -68,8 +68,6 @@
         </a>
         {% include "components/header_navigation.html" %}
         <div class="header-actions">
-          <a class="mobile-help-link campus-chat-nav-icon" href="{% url 'campus:chat' %}" aria-label="Чат кампуса"
-             {% if request.resolver_match.url_name == 'chat' %}aria-current="page"{% endif %}>{% include "components/icon.html" with name="community" %}</a>
           <a class="mobile-help-link" href="{% url 'support:help' %}" aria-label="Помощь">{% include "components/icon.html" with name="help" %}{% if unread_support_answers %}<span class="help-dot"></span>{% endif %}</a>
           <a href="{% url 'ads:ad_create' %}" class="btn btn-primary btn-publish" aria-label="Разместить объявление">
             {% include "components/icon.html" with name="plus" %}
