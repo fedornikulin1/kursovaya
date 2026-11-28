@@ -795,11 +795,6 @@
   .messenger.has-conversation .messenger-main {
     display: flex;
   }
-  .messenger.has-conversation {
-    flex: 0 1 auto;
-    grid-template-rows: minmax(0, auto);
-    border-bottom: 1px solid var(--line);
-  }
   .messenger-sidebar {
     border: 0;
   }
@@ -813,26 +808,21 @@
   }
   .conversation-avatar { width: 44px; height: 44px; }
   .messenger-back {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 44px;
-    height: 44px;
+    display: block;
     color: #8191ac;
   }
   .messenger-header {
-    min-height: 58px;
-    padding: 6px 12px 6px 4px;
-    gap: 3px;
+    min-height: 72px;
+    padding: 13px 16px;
+    gap: 12px;
   }
-  .messenger-person { gap: 8px; min-height: 44px; }
   .messenger-person strong {
     font-size: 13px;
   }
   .messenger-person .avatar {
-    width: 30px;
-    height: 30px;
-    font-size: 13px;
+    width: 35px;
+    height: 35px;
+    font-size: 15px;
   }
   .messenger-person small {
     font-size: 9px;
@@ -848,32 +838,15 @@
     font-size: 12px;
   }
   .messenger-history {
-    flex: 0 1 auto;
-    padding: 8px 13px 10px;
+    padding: 15px 17px;
   }
-  .conversation-start { margin: 2px 0 8px; }
-  .messenger-history:has(.message-date) .conversation-start { display: none; }
-  .message-date { margin: 5px 0 8px; }
-  .messenger-message { margin: 6px 0; }
   .messenger-bubble {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 3px 8px;
-    min-width: 0;
-    max-width: 86%;
-    padding: 6px 9px 5px;
-    border-radius: 12px 12px 12px 4px;
+    max-width: 90%;
   }
-  .is-own .messenger-bubble { border-radius: 12px 12px 4px; }
-  .messenger-bubble p { min-width: 0; line-height: 1.45; }
-  .messenger-bubble .messenger-offered-listing { flex-basis: 100%; }
-  .messenger-bubble small { margin: 0 0 0 auto; white-space: nowrap; }
   .messenger-composer-wrap {
-    padding: 7px 10px;
+    padding: 9px 10px 10px;
   }
   .composer-caption {
-    margin-top: 4px;
     font-size: 9px;
   }
   .accept-conversation {
@@ -966,6 +939,32 @@
     border-radius: 11px;
   }
   .chat-compose-row button .icon { width: 21px; height: 21px; }
+}
+@media (max-width: 700px) {
+  .messenger .chat-compose-row {
+    gap: 4px;
+    padding: 0 3px 0 5px;
+    border-radius: 12px;
+  }
+  .messenger .chat-compose-row textarea {
+    padding-block: 11px;
+    line-height: 22px;
+  }
+  .messenger .chat-compose-row textarea::placeholder { font-size: 14px; }
+  .messenger .chat-compose-row button[type="submit"] {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+  .messenger .chat-compose-row button::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 4px;
+    border-radius: 9px;
+    background: var(--blue);
+  }
+  .messenger .chat-compose-row button .icon { width: 18px; height: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .messenger *,

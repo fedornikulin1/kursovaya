@@ -37,7 +37,6 @@
   const resize = new ResizeObserver(update);
   function observeComposer() {
     resize.disconnect();
-    resize.observe(content.querySelector("[data-messenger]") || content);
     composer = content.querySelector(".campus-chat-compose, .messenger-composer-wrap");
     if (composer) resize.observe(composer);
     update();
