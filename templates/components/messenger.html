@@ -92,7 +92,7 @@
       <button class="new-messages" type="button" data-jump-bottom hidden>Новые сообщения ↓</button>
       <div class="messenger-composer-wrap">
         <p class="messenger-error" data-chat-error role="status">{{ form.text.errors|striptags }}{{ form.non_field_errors|striptags }}</p>
-        <form method="post" action="{% url 'ads:conversation' thread.pk %}" class="messenger-composer" data-composer>
+        <form method="post" action="{% url 'ads:conversation' thread.pk %}" class="messenger-composer chat-compose-row" data-composer>
           {% csrf_token %}
           <label class="sr-only" for="chat-text">Сообщение</label>
           <textarea id="chat-text" name="text" rows="1" maxlength="4000" placeholder="Напишите сообщение…" required>{{ form.text.value|default_if_none:"" }}</textarea>

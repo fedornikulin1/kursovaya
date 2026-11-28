@@ -194,15 +194,13 @@
   .campus-chat-room-title p { font-size: 10px; }
   .campus-chat-toolbar h2 { font-size: 15px; }
   .campus-chat-view-note, .campus-chat-archive-note { padding: 10px 16px; font-size: 10px; }
-  .campus-chat-feed, .campus-chat-compose { padding-inline: 14px; }
+  .campus-chat-feed, .campus-chat-compose { padding-inline: 12px; }
   .js-enabled .campus-chat-feed { height: clamp(300px, 45svh, 440px); }
   .campus-chat-message { grid-template-columns: 27px minmax(0, 1fr); gap: 7px; }
   .campus-chat-avatar { width: 27px; height: 27px; border-radius: 9px; font-size: 10px; }
   .campus-chat-message-card { padding: 10px 11px 7px; }
   .campus-chat-message-card time { padding-left: 0; }
   .campus-chat-message-card p { font-size: 12px; }
-  .campus-chat-input-row textarea { font-size: 16px; }
-  .campus-chat-input-row .campus-chat-send { padding-inline: 13px; }
   .campus-chat-send span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .campus-chat-room { transition: none; } }

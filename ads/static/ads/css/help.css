@@ -707,15 +707,17 @@
   .floating-actions {
     right: calc(12px + env(safe-area-inset-right, 0px));
     bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    transform: translateY(var(--chat-action-offset, 0px));
   }
   .support-launcher, .scroll-to-top {
     width: 44px;
     height: 44px;
   }
-  .campus-chat .campus-chat-compose,
-  .messenger .messenger-composer-wrap {
+  body:not(.chat-actions-positioned) :is(.campus-chat-compose, .messenger-composer-wrap) {
     padding-right: calc(64px + env(safe-area-inset-right, 0px));
   }
+  .chat-actions-positioned .campus-chat .campus-chat-compose { padding-right: 12px; }
+  .chat-actions-positioned .messenger .messenger-composer-wrap { padding-right: 10px; }
   .campus-chat .campus-chat-jump:not([hidden]) {
     right: calc(64px + env(safe-area-inset-right, 0px));
   }

@@ -47,6 +47,15 @@
   const errors = composer.querySelector("[data-campus-errors]");
   const sendButton = composer.querySelector('[type="submit"]');
   const empty = chat.querySelector("[data-campus-empty]");
+  const compactComposer = matchMedia("(max-width: 760px)");
+  const fitComposer = () => {
+    body.style.height = compactComposer.matches ? "0px" : "";
+    if (compactComposer.matches) body.style.height = `${Math.min(body.scrollHeight, 150)}px`;
+  };
+  body.addEventListener("input", fitComposer);
+  compactComposer.addEventListener("change", fitComposer);
+  fitComposer();
+
   let watchOffset = 0;
   let latestId = chat.dataset.latestId || "0";
   let timer;
@@ -143,6 +152,7 @@
       appendMessages(payload.html);
       if (body.value === draft && reply.value === replyTarget) {
         body.value = "";
+        fitComposer();
         setReply();
       }
       sendStatus.textContent = payload.html ? "" : "Отправлено в обсуждения.";

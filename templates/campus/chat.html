@@ -2,8 +2,8 @@
 {% load static %}
 {% block title %}Чат кампуса — ДоскаСВФУ{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'ads/css/campus-chat.css' %}?v=7">
-<script defer src="{% static 'ads/js/campus-chat.js' %}?v=7"></script>
+<link rel="stylesheet" href="{% static 'ads/css/campus-chat.css' %}?v=8">
+<script defer src="{% static 'ads/js/campus-chat.js' %}?v=8"></script>
 {% endblock %}
 {% block content %}
 <section class="campus-chat" aria-labelledby="campus-chat-title" data-campus-chat
@@ -81,7 +81,7 @@
             <div><strong data-campus-reply-name>{% if chat_reply %}Ответ для {{ chat_reply.author.get_full_name|default:chat_reply.author.username }}{% endif %}</strong><span data-campus-reply-text>{{ chat_reply.body|truncatechars:120 }}</span></div>
             <a href="{% url 'campus:chat' %}{% if chat_room %}?room={{ chat_room.pk }}{% endif %}#campus-compose" data-campus-cancel-reply aria-label="Отменить ответ">{% include "components/icon.html" with name="close" %}</a>
           </div>
-          <div class="campus-chat-input-row">
+          <div class="campus-chat-input-row chat-compose-row">
             <label for="campus-chat-body" class="sr-only">Сообщение для чата кампуса</label>
             <textarea id="campus-chat-body" name="body" rows="2" maxlength="1000" required placeholder="{% if chat_wanted %}Что ищете и к какому сроку?{% else %}Напишите своим…{% endif %}" data-campus-body>{{ chat_form.body.value|default_if_none:"" }}</textarea>
             <button class="btn btn-primary campus-chat-send" type="submit" aria-label="Отправить сообщение">{% include "components/icon.html" with name="send" %}<span>Отправить</span></button>

@@ -1920,6 +1920,8 @@ input[type="file"]::file-selector-button {
 }
 @media (max-width: 700px) {
   body {
+    --mobile-nav-inset: max(7px, env(safe-area-inset-bottom));
+    --mobile-nav-height: max(66px, calc(54px + var(--mobile-nav-inset)));
     padding-bottom: 68px;
   }
   .shell {
@@ -2276,8 +2278,8 @@ input[type="file"]::file-selector-button {
     align-items: center;
     background: #fffffffa;
     border-top: 1px solid #e5eaf4;
-    min-height: 66px;
-    padding-block: 7px max(7px, env(safe-area-inset-bottom));
+    height: var(--mobile-nav-height);
+    padding-block: 7px var(--mobile-nav-inset);
     padding-inline: max(4px, env(safe-area-inset-left), env(safe-area-inset-right));
     box-shadow: 0 -4px 20px #1d397008;
     backdrop-filter: blur(12px);
