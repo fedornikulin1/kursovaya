@@ -4,21 +4,25 @@
 }
 .page-corner-actions {
   --page-corner-margin: 18px;
+  --page-corner-bottom: calc(var(--page-corner-margin) + env(safe-area-inset-bottom, 0px));
+  --page-corner-gap: 8px;
+  --scroll-to-top-size: 52px;
   position: fixed;
   right: calc(var(--page-corner-margin) + env(safe-area-inset-right, 0px));
-  bottom: calc(var(--page-corner-margin) + env(safe-area-inset-bottom, 0px));
+  bottom: var(--page-corner-bottom);
   z-index: 21;
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-corner-gap);
   pointer-events: none;
 }
 .page-corner-actions:has(.ad-tip) { z-index: 35; }
 .scroll-to-top {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: var(--scroll-to-top-size);
+  height: var(--scroll-to-top-size);
   border-radius: 50%;
   pointer-events: none;
   border: 1px solid #dbe4f3;
@@ -679,11 +683,8 @@
 @media (max-width: 700px) {
   .page-corner-actions {
     --page-corner-margin: 12px;
-    bottom: calc(var(--mobile-nav-height) + var(--page-corner-margin));
-  }
-  .scroll-to-top {
-    width: 44px;
-    height: 44px;
+    --page-corner-bottom: calc(var(--mobile-nav-height) + var(--page-corner-margin));
+    --scroll-to-top-size: 44px;
   }
   .help-mobile-actions {
     display: flex;

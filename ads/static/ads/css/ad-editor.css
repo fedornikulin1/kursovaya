@@ -31,16 +31,23 @@
 .ad-tip[open] .ad-tip-trigger { background: #dff2e5; }
 
 .ad-tip-panel {
+  --tip-panel-offset: 12px;
   position: absolute;
   right: 0;
-  bottom: calc(100% + 16px);
+  bottom: calc(100% + var(--tip-panel-offset));
   width: min(342px, calc(100vw - 2 * var(--page-corner-margin) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px)));
+  max-height: calc(100dvh - var(--page-corner-bottom) - 36px - var(--tip-panel-offset) - 12px);
+  overflow-y: auto;
   padding: 17px 18px 13px;
   border: 1px solid #badcc5;
   border-radius: 16px;
   background: #e8f6ed;
   color: #1c422f;
   box-shadow: 0 12px 32px #1e4d3526;
+}
+
+.page-corner-actions:has(.scroll-to-top.is-visible) .ad-tip-panel {
+  --tip-panel-offset: calc(12px + var(--scroll-to-top-size) + var(--page-corner-gap));
 }
 
 .ad-tip[open] .ad-tip-panel { animation: ad-tip-in 320ms cubic-bezier(.2, .65, .3, 1); }
