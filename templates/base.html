@@ -15,18 +15,18 @@
     {% endif %}
     <script src="{% static 'ads/js/boot.js' %}?v=3"></script>
     <link rel="stylesheet" href="{% static 'ads/css/tailwind.css' %}">
-    <link rel="stylesheet" href="{% static 'ads/css/app.css' %}?v=20261112-r5">
+    <link rel="stylesheet" href="{% static 'ads/css/app.css' %}?v=20261112-r6">
     <script defer src="{% static 'ads/js/app.js' %}?v=7"></script>
     <link rel="stylesheet" href="{% static 'ads/css/refinements.css' %}?v=5">
     <script defer src="{% static 'ads/js/selects.js' %}?v=9"></script>
     <link rel="stylesheet" href="{% static 'ads/css/conversations.css' %}?v=4">
-    <script defer src="{% static 'ads/js/messenger.js' %}?v=5"></script>
+    <script defer src="{% static 'ads/js/messenger.js' %}?v=6"></script>
     <link rel="stylesheet" href="{% static 'ads/css/iteration.css' %}?v=8">
     <script defer src="{% static 'ads/js/photo-editor.js' %}?v=8"></script>
     <script defer src="{% static 'ads/js/interface.js' %}?v=8"></script>
     <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=5">
     <script defer src="{% static 'ads/js/help.js' %}?v=1"></script>
-    <link rel="stylesheet" href="{% static 'ads/css/campus.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'ads/css/campus.css' %}?v=3">
     <script defer src="{% static 'ads/js/campus.js' %}?v=2"></script>
     <link rel="stylesheet" href="{% static 'ads/css/micro.css' %}?v=2">
     <script defer src="{% static 'ads/js/micro.js' %}?v=1"></script>
@@ -147,9 +147,16 @@
         {% include "components/icon.html" with name="plus" %}
         <span>Разместить</span>
       </a>
-      <a href="{% url 'ads:inbox' %}">
+      <a href="{% url 'campus:chat' %}" aria-label="Чат кампуса"
+         {% if request.resolver_match.url_name == 'chat' %}aria-current="page"{% endif %}>
+        {% include "components/icon.html" with name="community" %}
+        <span>Чат</span>
+      </a>
+      <a href="{% url 'ads:inbox' %}" data-mobile-inbox
+         aria-label="Сообщения{% if unread_messages %}, непрочитанных {{ unread_messages }}{% endif %}">
         {% include "components/icon.html" with name="chat" %}
-        <span>Сообщения{% if unread_messages %} · {{ unread_messages }}{% endif %}</span>
+        <span>Сообщения</span>
+        <span class="mobile-nav-badge" aria-hidden="true"{% if not unread_messages %} hidden{% endif %}>{% if unread_messages > 99 %}99+{% else %}{{ unread_messages }}{% endif %}</span>
       </a>
       {% if user.is_authenticated %}
         <a href="{% url 'ads:user_profile' user.username %}">

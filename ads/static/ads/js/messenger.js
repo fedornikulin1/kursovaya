@@ -249,12 +249,15 @@
       badge.textContent = data.unread_total;
       badge.hidden = !data.unread_total;
     }
-    const mobileLabel = document.querySelector(
-      '.mobile-nav a[href="/messages/"] span',
-    );
-    if (mobileLabel)
-      mobileLabel.textContent =
-        "Сообщения" + (data.unread_total ? " · " + data.unread_total : "");
+    const mobileInbox = document.querySelector("[data-mobile-inbox]");
+    if (mobileInbox) {
+      const mobileBadge = mobileInbox.querySelector(".mobile-nav-badge");
+      mobileBadge.textContent = data.unread_total > 99 ? "99+" : data.unread_total;
+      mobileBadge.hidden = !data.unread_total;
+      mobileInbox.setAttribute("aria-label", data.unread_total
+        ? `Сообщения, непрочитанных ${data.unread_total}`
+        : "Сообщения");
+    }
     applyFilter();
   }
   async function poll() {
