@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{% url 'admin:index' %}">Управление</a> › Статистика площадки</div>
+{% endblock %}
+
+{% block content %}
+  <form method="get" class="statistics-period">
+    <label for="statistics-period">Период</label>
+    <select name="period" id="statistics-period">
+      {% for value, label in periods.items %}<option value="{{ value }}"{% if value == period %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="button">Показать</button>
+  </form>
+  <dl class="admin-stats statistics-metrics">
+    <div class="admin-stat blue"><dt>Запросов с ответом</dt><dd>{{ answered_count }} из {{ request_count }}</dd></div>
+    <div class="admin-stat violet"><dt>Среднее время до первого ответа</dt><dd>{{ average_label }}</dd></div>
+    <div class="admin-stat green"><dt>Подтверждённых передач</dt><dd>{{ confirmed_transfers }}</dd></div>
+  </dl>
+  <p>Период определяется по дате создания запроса или встречи. Время считаем по первому ответу другого пользователя среди запросов, на которые ответили.</p>
+  <p>Публичные ответы учитываются за весь период хранения чата. Личные отклики учитываются с момента запуска статистики.</p>
+  <p>Передача учитывается, когда автор отметил передачу, а получатель подтвердил получение. Сюда входят и вещи, переданные на время.</p>
+{% endblock %}

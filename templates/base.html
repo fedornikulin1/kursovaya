@@ -9,6 +9,10 @@
     <meta name="description"
           content="ДоскаСВФУ — объявления университетского сообщества: вещи, учебники, услуги и поиск соседей.">
     <title>{% block title %}ДоскаСВФУ — свои рядом{% endblock %}</title>
+    {% if telegram_miniapp %}
+      <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+      <script defer src="{% static 'ads/js/telegram-miniapp.js' %}?v=1"></script>
+    {% endif %}
     <script src="{% static 'ads/js/boot.js' %}?v=3"></script>
     <link rel="stylesheet" href="{% static 'ads/css/tailwind.css' %}">
     <link rel="stylesheet" href="{% static 'ads/css/app.css' %}?v=20261112-r5">
@@ -19,8 +23,8 @@
     <script defer src="{% static 'ads/js/messenger.js' %}?v=5"></script>
     <link rel="stylesheet" href="{% static 'ads/css/iteration.css' %}?v=8">
     <script defer src="{% static 'ads/js/photo-editor.js' %}?v=8"></script>
-    <script defer src="{% static 'ads/js/interface.js' %}?v=6"></script>
-    <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=4">
+    <script defer src="{% static 'ads/js/interface.js' %}?v=8"></script>
+    <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=5">
     <script defer src="{% static 'ads/js/help.js' %}?v=1"></script>
     <link rel="stylesheet" href="{% static 'ads/css/campus.css' %}?v=2">
     <script defer src="{% static 'ads/js/campus.js' %}?v=2"></script>
@@ -31,15 +35,16 @@
     <link rel="stylesheet" href="{% static 'ads/vendor/flatpickr/flatpickr.min.css' %}">
     <link rel="stylesheet" href="{% static 'ads/css/controls.css' %}?v=5">
     <link rel="stylesheet" href="{% static 'ads/css/header-navigation.css' %}?v=2">
-    <link rel="stylesheet" href="{% static 'ads/css/profile.css' %}?v=1">
-    <link rel="stylesheet" href="{% static 'ads/css/notifications.css' %}?v=1">
-    {% if user.is_authenticated %}<script defer src="{% static 'ads/js/notifications.js' %}?v=1"></script>{% endif %}
+    <link rel="stylesheet" href="{% static 'ads/css/profile.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'ads/css/notifications.css' %}?v=3">
+    {% if user.is_authenticated %}<script defer src="{% static 'ads/js/notifications.js' %}?v=2"></script>{% endif %}
     <script defer src="{% static 'ads/vendor/flatpickr/flatpickr.min.js' %}"></script>
     <script defer src="{% static 'ads/vendor/flatpickr/ru.js' %}"></script>
     <script defer src="{% static 'ads/js/calendar.js' %}?v=2"></script>
+    {% if telegram_miniapp %}<link rel="stylesheet" href="{% static 'ads/css/telegram-miniapp.css' %}?v=2">{% endif %}
     {% block extra_head %}{% endblock %}
   </head>
-  <body class="{% if reduce_motion %}reduce-motion {% endif %}{% block body_class %}{% endblock %}">
+  <body class="{% if telegram_miniapp %}telegram-miniapp {% endif %}{% if reduce_motion %}reduce-motion {% endif %}{% block body_class %}{% endblock %}">
     <div class="page-loader" role="status" aria-label="Загружаем страницу">
       <div class="loader-emblem"><span class="loader-ring"></span><span class="loader-mark">д.</span></div>
       <span class="loader-caption">Свои уже рядом</span>
@@ -72,12 +77,8 @@
             <span class="header-publish-arrow" aria-hidden="true">↗</span>
           </a>
           {% if user.is_authenticated %}
-            <a class="notification-bell" href="{% url 'ads:notifications' %}" aria-label="Уведомления{% if unread_board_notifications %}, непрочитанных {{ unread_board_notifications }}{% endif %}" title="Уведомления"
-               {% if request.resolver_match.url_name == 'notifications' %}aria-current="page"{% endif %} data-notification-count="{% url 'ads:notification_count' %}">
-              {% include "components/icon.html" with name="bell" %}
-              <span data-notification-badge aria-hidden="true" {% if not unread_board_notifications %}hidden{% endif %}>{{ unread_board_notifications }}</span>
-            </a>
-            <details class="account-menu" data-account-menu>
+            {% include "ads/notification_menu.html" %}
+            <details class="account-menu" data-header-menu>
               <summary class="avatar avatar-small" aria-label="Меню пользователя">
                 {% include "components/profile_avatar.html" with portrait=account_profile person=user only %}
               </summary>
@@ -87,7 +88,7 @@
                     <span class="avatar avatar-small">
                       {% include "components/profile_avatar.html" with portrait=account_profile person=user only %}
                     </span>
-                    <span><strong>{{ user.get_full_name|default:user.username }}</strong><small>@{{ user.username }}</small></span>
+                    <span class="account-popover-name"><strong>{{ user.get_full_name|default:user.username }}</strong><small>@{{ user.username }}</small></span>
                   </a>
                 </div>
                 <a href="{% url 'ads:my_ads' %}">{% include "components/icon.html" with name="document" %} Личный кабинет</a>
@@ -103,6 +104,10 @@
                class="btn btn-quiet">Войти {% include "components/icon.html" with name="arrow" %}</a>
           {% endif %}
         </div>
+      </div>
+      <div class="page-scroll-progress" data-scroll-progress role="progressbar" aria-label="Прокручено страницы" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <span class="page-scroll-fill" aria-hidden="true"></span>
+        <span class="page-scroll-percent" data-scroll-percent aria-hidden="true">0%</span>
       </div>
     </header>
     {% block page_widgets %}{% endblock %}
@@ -155,9 +160,12 @@
         <span>Профиль</span>
       </a>
     </nav>
-    <a href="{% if request.resolver_match.app_name == 'support' and request.resolver_match.url_name == 'create' %}#main{% else %}{% url 'support:create' %}{% endif %}"
-       class="support-launcher" aria-label="Написать в поддержку" title="Поддержка">
-      {% include "components/icon.html" with name="help" %}
-    </a>
+    <div class="floating-actions">
+      <button type="button" class="scroll-to-top" data-scroll-to-top aria-label="К началу страницы" title="Наверх">{% include "components/icon.html" with name="arrow" %}</button>
+      <a href="{% if request.resolver_match.app_name == 'support' and request.resolver_match.url_name == 'create' %}#main{% else %}{% url 'support:create' %}{% endif %}"
+         class="support-launcher" aria-label="Написать в поддержку" title="Поддержка">
+        {% include "components/icon.html" with name="help" %}
+      </a>
+    </div>
   </body>
 </html>

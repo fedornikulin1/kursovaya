@@ -1,5 +1,5 @@
 .food-intro {
-  --food-hero-inset: clamp(20px, 4.6vw, 68px);
+  --food-hero-inset: clamp(20px, 3.5vw, 48px);
   overflow: hidden;
   border: 1px solid #244fcf;
   border-radius: 28px;
@@ -11,8 +11,8 @@
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 15px 10px;
-  padding: clamp(22px, 3.4vw, 48px) var(--food-hero-inset) 9px;
+  gap: 12px 10px;
+  padding: clamp(18px, 2vw, 28px) var(--food-hero-inset) 4px;
 }
 
 .food-back,
@@ -45,7 +45,7 @@
 
 .food-intro h1 {
   grid-column: 1 / -1;
-  font-size: clamp(31px, 4.9vw, 70px);
+  font-size: clamp(30px, 3.8vw, 50px);
   font-weight: 800;
   line-height: 1.07;
   letter-spacing: -.047em;
@@ -53,7 +53,7 @@
 
 .food-ribbon {
   position: relative;
-  height: clamp(112px, 14vw, 198px);
+  height: clamp(84px, 9vw, 126px);
   overflow: hidden;
 }
 
@@ -94,8 +94,8 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px 24px;
-  padding: 3px var(--food-hero-inset) clamp(22px, 3.4vw, 48px);
+  gap: 12px 24px;
+  padding: 3px var(--food-hero-inset) clamp(18px, 2vw, 28px);
 }
 
 .food-intro-bottom p {

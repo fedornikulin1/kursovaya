@@ -7,6 +7,9 @@ from rest_framework.exceptions import AuthenticationFailed
 
 # Rates apply across rooms and web/API entry points, per account.
 WRITE_ROUTES = {
+    "ads:telegram_auth": ("telegram-session", 30, 60, 16 * 1024),
+    "ads:telegram_connect": ("telegram-link", 15, 60, 16 * 1024),
+    "ads:telegram_disconnect": ("telegram-link", 15, 60, 16 * 1024),
     "campus:chat": ("campus-chat", 12, 60, 16 * 1024),
     "ads:ad_create": ("new-ad", 8, 3600, None),
     "api-ad-list": ("new-ad", 8, 3600, None),

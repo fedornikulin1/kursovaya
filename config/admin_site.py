@@ -1,5 +1,16 @@
+from datetime import timedelta
+from urllib.parse import urlencode
+
 from django.contrib.admin import AdminSite
-from django.urls import reverse
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count
+from django.shortcuts import render
+from django.urls import path, reverse
+from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.utils.timesince import timesince
+from django.views.decorators.http import require_safe
 
 
 class WorkspaceAdminMixin:
@@ -17,45 +28,130 @@ class CampusAdminSite(AdminSite):
     index_title = "Обзор площадки"
     index_template = "admin/campus_index.html"
 
-    def index(self, request, extra_context=None):
-        from ads.models import Ad, Review
-        from django.contrib.auth import get_user_model
+    def get_urls(self):
+        return [
+            path("statistics/", self.admin_view(self.statistics), name="campus_statistics"),
+            path("search/", self.admin_view(self.search), name="campus_search"),
+        ] + super().get_urls()
+
+    def each_context(self, request):
+        return {**super().each_context(request), "can_view_statistics": self.can_view_statistics(request)}
+
+    def can_view_statistics(self, request):
+        return request.user.has_perms(["campus.view_campusmessage", "campus.view_meeting"])
+
+    @method_decorator(require_safe)
+    def statistics(self, request):
+        if not self.can_view_statistics(request):
+            raise PermissionDenied
+        from campus.analytics import campus_metrics
+
+        periods = {"7": "За 7 дней", "30": "За 30 дней", "all": "За всё время"}
+        period = request.GET.get("period", "30")
+        if period not in periods:
+            period = "30"
+        now = timezone.now()
+        since = None if period == "all" else now - timedelta(days=int(period))
+        metrics = campus_metrics(since)
+        average = metrics["average_response_time"]
+        average_label = "—"
+        if average is not None:
+            average_label = "Меньше минуты" if average < timedelta(minutes=1) else timesince(now - average, now)
+        return render(request, "admin/campus_statistics.html", {
+            **self.each_context(request),
+            **metrics,
+            "title": "Статистика площадки",
+            "period": period,
+            "periods": periods,
+            "average_label": average_label,
+        })
+
+    @method_decorator(require_safe)
+    def search(self, request):
+        from ads.models import Ad
         from support.models import ContentReport, SupportTicket
 
-        cards = []
-        for model, label, condition, tone in [
-            (ContentReport, "Новые жалобы", {"status": ContentReport.Status.NEW}, "amber"),
-            (SupportTicket, "Ждут ответа", {"status": "open"}, "blue"),
-            (Ad, "Активных объявлений", {"status": "active"}, "green"),
-            (get_user_model(), "Пользователей", {"is_active": True}, "violet"),
-            (Review, "Отзывов", {}, "amber"),
+        query = request.GET.get("q", "").strip()[:150]
+        user_model = get_user_model()
+        groups = []
+        for model, title, ordering in [
+            (Ad, "Объявления", "-created_at"),
+            (user_model, "Пользователи", "username"),
+            (ContentReport, "Жалобы", "-created_at"),
+            (SupportTicket, "Обращения в поддержку", "-updated_at"),
         ]:
+            model_admin = self.get_model_admin(model)
+            if not model_admin.has_view_or_change_permission(request):
+                continue
+            group = {"title": title, "items": []}
+            groups.append(group)
+            if not query:
+                continue
+            queryset, duplicates = model_admin.get_search_results(request, model_admin.get_queryset(request), query)
+            if duplicates:
+                queryset = queryset.distinct()
             opts = model._meta
-            if request.user.has_perm(
-                f"{opts.app_label}.view_{opts.model_name}"
-            ) or request.user.has_perm(f"{opts.app_label}.change_{opts.model_name}"):
-                url = reverse(f"admin:{opts.app_label}_{opts.model_name}_changelist")
-                if model is SupportTicket:
-                    url += "?status__exact=open"
-                elif model is ContentReport:
-                    url += "?status__exact=new"
-                cards.append(
-                    {
-                        "label": label,
-                        "count": model.objects.filter(**condition).count(),
-                        "url": url,
-                        "tone": tone,
-                    }
-                )
-        context = {"dashboard_cards": cards}
-        if request.user.has_perm("support.view_supportticket") or request.user.has_perm(
-            "support.change_supportticket"
-        ):
-            context["support_queue"] = (
-                SupportTicket.objects.filter(status="open")
-                .select_related("user")
-                .order_by("created_at", "pk")[:5]
+            route = f"admin:{opts.app_label}_{opts.model_name}"
+            for obj in queryset.order_by(ordering, "pk")[:6]:
+                if not model_admin.has_view_or_change_permission(request, obj):
+                    continue
+                group["items"].append({
+                    "label": obj.target_label if model is ContentReport else str(obj),
+                    "status": obj.get_status_display() if model is not user_model else (
+                        "Активен" if obj.is_active else "Заблокирован"
+                    ),
+                    "url": reverse(f"{route}_change", args=[obj.pk]),
+                })
+            group["list_url"] = f"{reverse(f'{route}_changelist')}?{urlencode({'q': query})}"
+
+        return render(request, "admin/campus_search.html", {
+            **self.each_context(request),
+            "title": "Поиск по площадке",
+            "query": query,
+            "search_groups": groups,
+            "has_results": any(group["items"] for group in groups),
+        })
+
+    def index(self, request, extra_context=None):
+        from ads.models import Ad
+        from support.models import ContentReport, SupportTicket
+
+        context = {"dashboard_cards": []}
+        cards = context["dashboard_cards"]
+        if self.get_model_admin(ContentReport).has_view_or_change_permission(request):
+            report_base = reverse("admin:support_contentreport_changelist")
+            new_reports = f"{report_base}?status__exact={ContentReport.Status.NEW}"
+            reviewing_reports = f"{report_base}?status__exact={ContentReport.Status.REVIEW}"
+            pending = ContentReport.objects.filter(status__in=[ContentReport.Status.NEW, ContentReport.Status.REVIEW])
+            counts = dict(pending.order_by().values_list("status").annotate(total=Count("pk")))
+            context.update(
+                report_queue=pending.order_by("created_at", "pk")[:5],
+                reports_url=report_base,
             )
+            cards.extend([
+                {"label": "Новые жалобы", "count": counts.get(ContentReport.Status.NEW, 0), "url": new_reports, "tone": "amber", "icon": "bell"},
+                {"label": "Жалобы на рассмотрении", "count": counts.get(ContentReport.Status.REVIEW, 0), "url": reviewing_reports, "tone": "violet", "icon": "document"},
+            ])
+
+        if self.get_model_admin(SupportTicket).has_view_or_change_permission(request):
+            support_base = reverse("admin:support_supportticket_changelist")
+            awaiting = f"{support_base}?status__exact={SupportTicket.Status.OPEN}"
+            pending = SupportTicket.objects.filter(status=SupportTicket.Status.OPEN)
+            context.update(
+                support_queue=pending.select_related("user").order_by("updated_at", "pk")[:5],
+                support_url=support_base,
+            )
+            cards.append({"label": "Ждут ответа поддержки", "count": pending.count(), "url": awaiting, "tone": "blue", "icon": "chat"})
+
+        if self.get_model_admin(Ad).has_view_or_change_permission(request):
+            url = reverse("admin:ads_ad_changelist")
+            cards.append({
+                "label": "Активные объявления",
+                "count": Ad.objects.filter(status=Ad.Status.ACTIVE, moderation_hidden=False).count(),
+                "url": f"{url}?status__exact={Ad.Status.ACTIVE}&moderation_hidden__exact=0",
+                "tone": "green",
+                "icon": "grid",
+            })
         context.update(extra_context or {})
         return super().index(request, context)
 

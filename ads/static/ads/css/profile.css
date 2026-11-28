@@ -4,6 +4,21 @@
   gap: 11px;
 }
 
+.account-popover-name {
+  min-width: 0;
+}
+
+.account-popover-name strong {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.account-popover-name small {
+  font-size: 13px;
+  line-height: 1.3;
+  color: #596a85;
+}
+
 .profile-avatar-image,
 .profile-cover img,
 .profile-image-preview img {

@@ -1,0 +1,26 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+  {% if search_groups %}
+    {% include "admin/campus_search_form.html" %}
+    {% if query %}
+      {% if has_results %}
+        <div class="admin-queues">
+          {% for group in search_groups %}
+            {% if group.items %}
+              <section class="admin-panel">
+                <header><h2>{{ group.title }}</h2><a href="{{ group.list_url }}">Все результаты <span aria-hidden="true">→</span></a></header>
+                <ul class="admin-records">
+                  {% for item in group.items %}<li><a href="{{ item.url }}"><strong>{{ item.label }}</strong><span class="admin-tag">{{ item.status }}</span></a></li>{% endfor %}
+                </ul>
+              </section>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="admin-panel admin-search-empty">По запросу «{{ query }}» ничего не найдено.</p>
+      {% endif %}
+    {% endif %}
+  {% else %}
+    <p>Поиск доступен по разделам, к которым у вас есть доступ.</p>
+  {% endif %}
+{% endblock %}

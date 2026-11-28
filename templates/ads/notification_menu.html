@@ -1,0 +1,20 @@
+<details class="notification-menu" data-header-menu data-notification-count="{% url 'ads:notification_count' %}" data-notification-preview="{% url 'ads:notification_preview' %}">
+  <summary class="notification-bell" aria-label="Уведомления{% if unread_board_notifications %}, непрочитанных {{ unread_board_notifications }}{% endif %}" title="Уведомления" aria-controls="notification-panel">
+    {% include "components/icon.html" with name="bell" %}
+    <span data-notification-badge aria-hidden="true" {% if not unread_board_notifications %}hidden{% endif %}>{{ unread_board_notifications }}</span>
+  </summary>
+  <section class="notification-panel" id="notification-panel" aria-labelledby="notification-panel-title">
+    <header class="notification-panel-header">
+      <h2 id="notification-panel-title" tabindex="-1">Уведомления</h2>
+      <form method="post" action="{% url 'ads:notifications_read_all' %}" data-notification-action data-notification-mark-all hidden>
+        {% csrf_token %}
+        <button type="submit">Прочитать все</button>
+      </form>
+    </header>
+    <p class="notification-feedback" data-notification-feedback role="status" hidden></p>
+    <div class="notification-panel-list" data-notification-list></div>
+    <footer class="notification-panel-footer">
+      <a href="{% url 'ads:notifications' %}">Все уведомления <span aria-hidden="true">→</span></a>
+    </footer>
+  </section>
+</details>

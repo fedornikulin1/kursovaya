@@ -58,7 +58,7 @@ class AdImageInline(admin.TabularInline):
 class AdAdmin(WorkspaceAdminMixin, admin.ModelAdmin):
     list_display_links = ["title"]
     list_display = ["thumbnail", "title", "category", "author", "price", "status", "created_at"]
-    list_filter = ["category", "status", "kind"]
+    list_filter = ["category", "status", "kind", "moderation_hidden"]
     search_fields = ["title", "description", "author__username"]
     inlines = [AdImageInline]
     list_select_related = ["category", "author"]

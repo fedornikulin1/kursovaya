@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -65,3 +66,30 @@ class DormitoryFlowsTests(TestCase):
         response = self.client.get("/", {"food": "1", "q": "cola", "dormitory": self.dorm.pk})
         self.assertNotContains(response, "Моё общежитие")
         self.assertContains(response, 'href="#catalog-results"')
+
+    def test_empty_catalogue_search_prefills_a_wanted_message_for_the_selected_dorm(self):
+        user = get_user_model().objects.create_user(username="reader")
+        UserProfile.objects.update_or_create(user=user, defaults={"dormitory": self.dorm})
+        self.client.force_login(user)
+        response = self.client.get("/", {"q": "калькулятор & чехол", "dormitory": self.other.pk})
+        self.assertContains(response, "Спросить в общежитии")
+        link = urlsplit(response.context["ask_url"])
+        response = self.client.get(f"{link.path}?{link.query}")
+        self.assertEqual(response.context["chat_room"], self.other)
+        self.assertTrue(response.context["chat_wanted"])
+        self.assertContains(response, "Ищу: калькулятор &amp; чехол")
+        self.assertFalse(CampusMessage.objects.exists())
+        self.client.post(f"/campus/chat/?room={self.other.pk}&view=wanted", {
+            "kind": "wanted", "body": "Ищу калькулятор. Нужен к пятнице.",
+        })
+        self.assertEqual(CampusMessage.objects.get().dormitory, self.other)
+
+    def test_empty_search_uses_home_dorm_after_login_when_no_filter_was_selected(self):
+        user = get_user_model().objects.create_user(username="resident")
+        UserProfile.objects.update_or_create(user=user, defaults={"dormitory": self.dorm})
+        response = self.client.get("/", {"q": "калькулятор"})
+        link = urlsplit(response.context["ask_url"])
+        self.client.force_login(user)
+        response = self.client.get(f"{link.path}?{link.query}")
+        self.assertEqual(response.context["chat_room"], self.dorm)
+        self.assertContains(response, "Ищу: калькулятор")

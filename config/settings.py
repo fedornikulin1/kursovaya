@@ -43,6 +43,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "config.telegram_miniapp.TelegramMiniAppMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -89,6 +90,7 @@ if CACHE_URL:
 STUDENT_ACCESS_ONLY = os.getenv("STUDENT_ACCESS_ONLY", str(not DEBUG)).lower() == "true"
 SUPPORT_AI_API_KEY = os.getenv("SUPPORT_AI_API_KEY", "")
 SUPPORT_AI_MODEL_URI = os.getenv("SUPPORT_AI_MODEL_URI", "")
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "ads.authentication.RegistrationBackend",

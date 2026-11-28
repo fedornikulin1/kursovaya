@@ -410,12 +410,39 @@ class SupportTests(TestCase):
         self.client.force_login(self.staff)
         response = self.client.get("/admin/")
         self.assertContains(response, "Ждут ответа")
-        self.assertNotContains(response, "Активных объявлений")
+        self.assertNotContains(response, "Активные объявления")
         self.client.force_login(self.root)
         response = self.client.get("/admin/")
         self.export_preview(response, "dashboard")
-        self.assertContains(response, "Активных объявлений")
+        self.assertContains(response, "Активные объявления")
         self.assertEqual(self.client.get("/admin/ads/message/").status_code, 404)
+
+    def test_dashboard_and_search_show_only_permitted_sections(self):
+        category = Category.objects.create(name="Техника")
+        listing = Ad.objects.create(author=self.user, category=category, title="Тестовый калькулятор", price=10)
+        ticket = create_ticket(user=self.user, subject="Тестовый вопрос", topic="listing", text="Как купить?")
+        report = ContentReport.objects.create(
+            reporter=self.user, ticket=ticket, kind=ContentReport.Kind.LISTING, target_id=listing.pk,
+            target_label=listing.title, reason=ContentReport.Reason.SPAM, status=ContentReport.Status.REVIEW,
+        )
+        url = reverse("admin:campus_search")
+        self.assertEqual(self.client.get(url, {"q": "Тестовый"}).status_code, 302)
+        self.client.force_login(self.staff)
+        response = self.client.get(url, {"q": "Тестовый"})
+        self.assertContains(response, ticket.subject)
+        self.assertNotContains(response, listing.title)
+        self.assertNotContains(self.client.get(reverse("admin:index")), listing.title)
+
+        self.client.force_login(self.root)
+        response = self.client.get(url, {"q": "Тестовый"})
+        self.assertContains(response, reverse("admin:ads_ad_change", args=[listing.pk]))
+        self.assertContains(response, reverse("admin:support_contentreport_change", args=[report.pk]))
+        response = self.client.get(reverse("admin:index"))
+        self.assertContains(response, "На рассмотрении")
+        self.assertContains(response, reverse("admin:support_contentreport_change", args=[report.pk]))
+        self.assertEqual(self.client.get(reverse("admin:ads_ad_changelist"), {
+            "status__exact": Ad.Status.ACTIVE, "moderation_hidden__exact": "0",
+        }).status_code, 200)
 
     def test_closed_admin_reply_requires_explicit_reopen(self):
         ticket = self.make_ticket()

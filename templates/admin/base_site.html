@@ -1,15 +1,22 @@
 {% extends "admin/base.html" %}
 {% load static %}
 {% block title %}{{ title }} · ДоскаСВФУ{% endblock %}
-{% block extrahead %}{{ block.super }}<meta charset="utf-8">{% endblock %}
+{% block dark-mode-vars %}<meta charset="utf-8">{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="icon" href="{% static 'ads/favicon.svg' %}" type="image/svg+xml">{% endblock %}
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'ads/css/admin-campus.css' %}?v=3">
-  <link rel="stylesheet" href="{% static 'ads/css/admin-workspace.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'ads/css/admin-campus.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'ads/css/admin-workspace.css' %}?v=4">
   <script defer src="{% static 'ads/js/admin-workspace.js' %}?v=1"></script>
 {% endblock %}
 {% block branding %}
-  <div id="site-name"><a href="{% url 'admin:index' %}"><span class="admin-brand-mark">д.</span>доска <small>УПРАВЛЕНИЕ</small></a></div>
+  <div id="site-name"><a href="{% url 'admin:index' %}"><span class="admin-brand-mark">{% include "components/icon.html" with name="grid" %}</span><span>доска<small>Управление</small></span></a></div>
 {% endblock %}
-{% block nav-global %}<a class="admin-help-link" href="{% url 'support:help' %}">Центр помощи ↗</a>{% endblock %}
+{% block welcome-msg %}<span class="admin-header-user">{% include "components/icon.html" with name="user" %}<strong>{{ user.get_short_name|default:user.username }}</strong></span>{% endblock %}
+{% block userlinks %}
+  <a href="{% url 'ads:ad_list' %}">Открыть сайт <span aria-hidden="true">↗</span></a>
+  {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Пароль</a>{% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Выйти</button></form>
+{% endblock %}
 {% block nav-sidebar %}{% include "admin/campus_sidebar.html" %}{% endblock %}
+{% block extrabody %}{{ block.super }}{% include "components/icons.html" %}{% endblock %}

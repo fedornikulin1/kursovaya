@@ -1,4 +1,4 @@
-<details class="ad-tip" data-ad-tip{% if not ad.pk and not form.is_bound %} data-ad-tip-auto{% endif %}>
+<details class="ad-tip" data-ad-tip{% if not ad.pk and not form.is_bound and not telegram_miniapp %} data-ad-tip-auto{% endif %}>
   <summary class="ad-tip-trigger">{% include "components/icon.html" with name="help" %} Советы</summary>
   <aside class="ad-tip-panel" aria-labelledby="ad-tip-title">
     <h2 id="ad-tip-title">Советы по объявлению</h2>

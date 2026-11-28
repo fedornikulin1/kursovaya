@@ -1,0 +1,5 @@
+{% if ask_url %}
+  <a class="btn btn-primary" href="{{ ask_url }}">{% if ask_dormitory %}Спросить в общежитии{% else %}Спросить в чате кампуса{% endif %}</a>
+{% else %}
+  <a class="btn btn-quiet" href="{% url 'campus:chat' %}">Спросить в чате кампуса</a>
+{% endif %}

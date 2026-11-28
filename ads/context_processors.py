@@ -1,4 +1,5 @@
 from django.db.models import Q
+from django.conf import settings
 from .models import Message
 from .notifications import visible_notifications
 from .services import profile_for
@@ -22,6 +23,9 @@ def navigation(request):
             .count()
         )
     return {
+        "telegram_miniapp": bool(request.session.get("telegram_miniapp")),
+        "telegram_enabled": bool(settings.TELEGRAM_BOT_TOKEN),
+        "telegram_preview_available": settings.DEBUG,
         "unread_messages": unread,
         "unread_board_notifications": unread_updates,
         "account_profile": profile,

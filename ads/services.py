@@ -63,6 +63,15 @@ def save_profile(profile, *, changes, user_changes):
     return current
 
 
+def listing_has_live_meeting(ad):
+    from campus.models import Meeting
+
+    return ad.meetings.filter(
+        Q(status=Meeting.Status.CONFIRMED, ends_at__gt=timezone.now())
+        | Q(status__in=[Meeting.Status.TRANSFERRED, Meeting.Status.ON_LOAN, Meeting.Status.RETURN_PENDING])
+    ).exists()
+
+
 @transaction.atomic
 def save_ad(*, ad, author, photos=(), delete_photos=()):
     if ad.pk and ad.author_id != author.pk:
@@ -71,16 +80,11 @@ def save_ad(*, ad, author, photos=(), delete_photos=()):
         current = Ad.objects.select_for_update().get(pk=ad.pk)
         ad.moderation_hidden = current.moderation_hidden
         ad.published_at = current.published_at
-        from campus.models import Meeting
-
-        occupied = current.meetings.filter(
-            Q(status__in=["transferred", "on_loan", "return_pending"])
-            | Q(status="confirmed", ends_at__gt=timezone.now())
-        ).exists()
-        if occupied and any(
+        ad.availability_reviewed_at = current.availability_reviewed_at
+        if any(
             getattr(ad, field) != getattr(current, field)
             for field in ("kind", "status", "available_from", "available_until", "campus_place_id")
-        ):
+        ) and listing_has_live_meeting(current):
             raise ValidationError(
                 "Сначала завершите передачу или отмените встречу, прежде чем менять способ передачи, место, время или статус объявления."
             )
@@ -125,12 +129,15 @@ def direct_pair(user, recipient):
 
 
 @transaction.atomic
-def start_direct_conversation(*, user, recipient, text, offered_ad=None, wanted_reply=False):
+def start_direct_conversation(*, user, recipient, text, offered_ad=None, wanted_request=None):
     if user.pk == recipient.pk:
         raise ValidationError("Нельзя написать самому себе.")
     conversation, _ = Response.objects.get_or_create(ad=None, **direct_pair(user, recipient))
-    message = send_message(conversation=conversation, sender=user, text=text, offered_ad=offered_ad)
-    if wanted_reply:
+    message = send_message(
+        conversation=conversation, sender=user, text=text, offered_ad=offered_ad,
+        wanted_request=wanted_request,
+    )
+    if wanted_request is not None:
         Notification.objects.create(user=recipient, kind=Notification.Kind.OFFER, message=message)
     return conversation
 
@@ -152,7 +159,7 @@ def delete_ad(*, ad, user):
 
 
 @transaction.atomic
-def send_message(*, conversation, sender, text, offered_ad=None):
+def send_message(*, conversation, sender, text, offered_ad=None, wanted_request=None):
     if sender.pk not in conversation.participant_ids:
         raise PermissionDenied("Этот диалог вам недоступен.")
     text = text.strip()
@@ -165,7 +172,7 @@ def send_message(*, conversation, sender, text, offered_ad=None):
         if offered_ad is None:
             raise ValidationError("Выберите своё опубликованное объявление.")
     message = Message.objects.create(
-        response=conversation, sender=sender, text=text, offered_ad=offered_ad,
+        response=conversation, sender=sender, text=text, offered_ad=offered_ad, wanted_request=wanted_request,
     )
     Response.objects.filter(pk=conversation.pk).update(updated_at=timezone.now())
     return message

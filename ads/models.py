@@ -172,6 +172,7 @@ class Ad(models.Model):
     created_at = models.DateTimeField("Создано", auto_now_add=True)
     updated_at = models.DateTimeField("Изменено", auto_now=True)
     published_at = models.DateTimeField(null=True, editable=False, db_index=True)
+    availability_reviewed_at = models.DateTimeField(null=True, blank=True, editable=False)
     moderation_hidden = models.BooleanField("Скрыто модератором", default=False)
 
     class Meta:
@@ -297,6 +298,7 @@ class Notification(models.Model):
         SEARCH = "search", "Сохранённый поиск"
         OFFER = "offer", "Отклик на запрос"
         REPORT = "report", "Модерация"
+        AVAILABILITY = "available", "Актуальность объявления"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="board_notifications")
     kind = models.CharField(max_length=10, choices=Kind.choices)
@@ -311,10 +313,10 @@ class Notification(models.Model):
         ordering = ["-created_at", "-pk"]
         indexes = [models.Index(fields=["user", "read_at", "-created_at"])]
         constraints = [
-            models.UniqueConstraint(fields=["user", "listing"], name="one_notification_per_listing_user"),
+            models.UniqueConstraint(fields=["user", "listing", "kind"], name="one_notification_per_listing_kind"),
             models.CheckConstraint(
                 condition=(
-                    Q(kind="search", listing__isnull=False, message__isnull=True, ticket__isnull=True)
+                    Q(kind__in=["search", "available"], listing__isnull=False, message__isnull=True, ticket__isnull=True)
                     | Q(kind="offer", listing__isnull=True, message__isnull=False, ticket__isnull=True)
                     | Q(kind="report", listing__isnull=True, message__isnull=True, ticket__isnull=False)
                 ),
@@ -326,16 +328,24 @@ class Notification(models.Model):
     def title(self):
         if self.kind == self.Kind.SEARCH:
             return self.listing.title
+        if self.kind == self.Kind.AVAILABILITY:
+            return "Вещь ещё доступна?"
         if self.kind == self.Kind.OFFER:
             return "На ваш запрос откликнулись"
         return "По вашей жалобе принято решение"
 
     def get_absolute_url(self):
-        if self.kind == self.Kind.SEARCH:
+        if self.kind in {self.Kind.SEARCH, self.Kind.AVAILABILITY}:
             return reverse("ads:ad_detail", args=[self.listing_id])
         if self.kind == self.Kind.OFFER:
             return reverse("ads:conversation", args=[self.message.response_id])
         return reverse("support:ticket", args=[self.ticket_id])
+
+
+class TelegramAccount(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="telegram_account")
+    telegram_id = models.PositiveBigIntegerField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class Response(models.Model):
@@ -405,6 +415,9 @@ class Message(models.Model):
     offered_ad = models.ForeignKey(
         Ad, verbose_name="Предложенное объявление", null=True, blank=True,
         on_delete=models.SET_NULL, related_name="+",
+    )
+    wanted_request = models.ForeignKey(
+        "campus.CampusMessage", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     read_at = models.DateTimeField("Прочитано", null=True, blank=True)

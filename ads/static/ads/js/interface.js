@@ -1,10 +1,14 @@
 (() => {
-  const menu = document.querySelector("[data-account-menu]");
-  if (menu) {
+  const headerMenus = [...document.querySelectorAll("[data-header-menu]")];
+  for (const menu of headerMenus) {
     const trigger = menu.querySelector("summary");
-    menu.addEventListener("toggle", () =>
-      trigger.setAttribute("aria-expanded", String(menu.open)),
-    );
+    menu.addEventListener("toggle", () => {
+      if (menu.open) {
+        for (const other of headerMenus) {
+          if (other !== menu) other.open = false;
+        }
+      }
+    });
     document.addEventListener("click", (event) => {
       if (!menu.contains(event.target)) menu.open = false;
     });
@@ -53,6 +57,10 @@
 
   const header = document.querySelector(".site-header");
   if (header) {
+    const progress = header.querySelector("[data-scroll-progress]");
+    const percent = progress.querySelector("[data-scroll-percent]");
+    const scrollToTop = document.querySelector("[data-scroll-to-top]");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     // Leave the header in document flow; translating it never shifts page content.
     let lastY = Math.max(0, window.scrollY),
       direction = 0,
@@ -71,6 +79,15 @@
         document.documentElement.scrollHeight - innerHeight,
       );
       const y = Math.max(0, Math.min(window.scrollY, maximum));
+      const ratio = maximum ? y / maximum : 0;
+      const value = String(maximum && y >= maximum - 1 ? 100 : Math.floor(ratio * 100));
+      progress.hidden = maximum === 0;
+      progress.style.setProperty("--page-scroll-ratio", ratio);
+      if (progress.getAttribute("aria-valuenow") !== value) {
+        progress.setAttribute("aria-valuenow", value);
+        percent.textContent = `${value}%`;
+      }
+      scrollToTop.classList.toggle("is-visible", y >= Math.max(500, innerHeight * .8));
       const delta = y - lastY;
       lastY = y;
       const stripHeight =
@@ -78,7 +95,7 @@
       header.classList.toggle("is-scrolled", y > stripHeight);
       if (
         y <= header.offsetHeight + stripHeight ||
-        menu?.open ||
+        headerMenus.some((menu) => menu.open) ||
         header.querySelector(":focus-visible")
       ) {
         showHeader();
@@ -97,26 +114,31 @@
       if (direction > 0 && distance >= 18)
         header.classList.add("is-scroll-hidden");
     };
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (!scheduled) {
-          scheduled = true;
-          requestAnimationFrame(updateHeader);
-        }
-      },
-      { passive: true },
-    );
+    const scheduleUpdate = () => {
+      if (!scheduled) {
+        scheduled = true;
+        requestAnimationFrame(updateHeader);
+      }
+    };
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    new ResizeObserver(scheduleUpdate).observe(document.body);
+    scrollToTop.addEventListener("click", () => {
+      header.querySelector(".brand").focus({ preventScroll: true });
+      const instant = reducedMotion.matches || document.body.classList.contains("reduce-motion");
+      window.scrollTo({ top: 0, behavior: instant ? "instant" : "smooth" });
+    });
     header.addEventListener("focusin", () => {
       showHeader();
       resetDirection();
     });
-    menu?.addEventListener("toggle", () => {
-      if (menu.open) {
-        showHeader();
-        resetDirection();
-      }
-    });
+    for (const menu of headerMenus) {
+      menu.addEventListener("toggle", () => {
+        if (menu.open) {
+          showHeader();
+          resetDirection();
+        }
+      });
+    }
     window.addEventListener("resize", () => {
       showHeader();
       resetDirection();
@@ -125,6 +147,7 @@
     window.addEventListener("pageshow", () => {
       showHeader();
       resetDirection();
+      scheduleUpdate();
     });
     updateHeader();
   }

@@ -3,7 +3,7 @@
 {% block title %}{% if food_mode %}Продукты — ДоскаСВФУ{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block extra_head %}
   {% if food_mode %}
-    <link rel="stylesheet" href="{% static 'ads/css/food-catalog.css' %}?v=9">
+    <link rel="stylesheet" href="{% static 'ads/css/food-catalog.css' %}?v=10">
     <script defer src="{% static 'ads/js/food-ribbon.js' %}?v=4"></script>
   {% endif %}
   <script defer src="{% static 'ads/js/saved-searches.js' %}?v=1"></script>
@@ -211,7 +211,7 @@
               <p>{% if active_filters_count %}Попробуй изменить запрос или сбросить фильтры.{% else %}Добавь объявление с фото и ценой или спроси в чате, есть ли у соседей то, что нужно.{% endif %}</p>
               <div class="food-empty-actions">
                 {% if active_filters_count %}<a class="btn btn-primary" href="?food=1">Все продукты</a>{% else %}<a class="btn btn-primary" href="{% url 'ads:ad_create' %}?food=1">{% include "components/icon.html" with name="plus" %} Добавить предложение</a>{% endif %}
-                <a class="btn btn-outline" href="{% url 'campus:chat' %}">Спросить в чате</a>
+                {% include "ads/ask_from_search.html" %}
               </div>
             </div>
             {% else %}
@@ -220,7 +220,7 @@
               <h3>Пока ничего не нашлось</h3>
               <p>Попробуйте другой запрос или уберите часть фильтров.</p>
               <a class="btn btn-outline" href="{% url 'ads:ad_list' %}">Все объявления</a>
-              <a class="btn btn-quiet" href="{% url 'campus:chat' %}">Спросить в чате кампуса</a>
+              {% include "ads/ask_from_search.html" %}
             </div>
             {% endif %}
           {% endfor %}

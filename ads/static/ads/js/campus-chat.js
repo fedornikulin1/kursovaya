@@ -57,6 +57,10 @@
     jump.hidden = true;
   };
   showLatest();
+  const searchDraft = chat.querySelector("[data-campus-search-draft]");
+  if (searchDraft && location.hash !== "#campus-compose") {
+    searchDraft.scrollIntoView({block: "nearest"});
+  }
   jump.addEventListener("click", showLatest);
   feed.addEventListener("scroll", () => {
     if (atBottom()) jump.hidden = true;

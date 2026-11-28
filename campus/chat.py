@@ -136,10 +136,12 @@ def offer_wanted(request, pk):
         text = f"По запросу «{wanted.body[:120]}»\n\n{form.cleaned_data['text']}"
         try:
             with transaction.atomic():
-                get_object_or_404(CampusMessage.objects.select_for_update(), pk=pk, **ACTIVE_REQUEST)
+                active_request = get_object_or_404(
+                    CampusMessage.objects.select_for_update(), pk=pk, **ACTIVE_REQUEST,
+                )
                 thread = start_direct_conversation(
                     user=request.user, recipient=wanted.author, text=text,
-                    offered_ad=form.cleaned_data["listing"], wanted_reply=True,
+                    offered_ad=form.cleaned_data["listing"], wanted_request=active_request,
                 )
         except ValidationError as exc:
             form.add_error(None, exc)
@@ -158,6 +160,10 @@ def chat(request):
     json_post = posting and request.headers.get("Accept") == "application/json"
     dormitory = selected_room(request)
     wanted = request.GET.get("view") == "wanted"
+    if not posting and wanted and not dormitory and request.GET.get("home_room") == "1":
+        profile = getattr(request.user, "profile", None)
+        if profile and profile.dormitory and profile.dormitory.is_active:
+            dormitory = profile.dormitory
     form = CampusMessageForm(request.POST if posting else None)
     if posting and form.is_valid() and form.cleaned_data["reply_to"] and form.cleaned_data["reply_to"].dormitory_id != (dormitory.pk if dormitory else None):
         form.add_error("reply_to", "Это сообщение находится в другом чате.")
@@ -193,10 +199,16 @@ def chat(request):
     visible = batch[:PAGE_SIZE][::-1]
 
     reply = form.cleaned_data.get("reply_to") if posting else None
+    search_draft = ""
     if not posting and not (before or around):
         reply_id = message_id(request.GET.get("reply", ""))
         if reply_id:
             reply = CampusMessage.objects.select_related("author").filter(pk=reply_id, dormitory=dormitory).first()
+        if wanted and not reply:
+            search = " ".join(request.GET.get("ask", "")[:200].split())
+            if search:
+                search_draft = f"Ищу: {search}"
+                form.initial["body"] = search_draft
 
     return render(
         request,
@@ -208,6 +220,7 @@ def chat(request):
             "chat_older_id": visible[0].pk if len(batch) > PAGE_SIZE else None,
             "chat_is_archive": bool(before or around),
             "chat_reply": reply,
+            "chat_search_draft": bool(search_draft),
             "chat_room": dormitory,
             "chat_rooms": Dormitory.objects.filter(is_active=True),
             "chat_wanted": wanted,

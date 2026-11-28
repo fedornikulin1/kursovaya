@@ -1,0 +1,24 @@
+.telegram-entry { max-width: 460px; margin: 32px auto; padding: 28px; }
+.telegram-entry-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 20px; border-radius: 14px; background: var(--blue); color: white; }
+.telegram-entry-mark .icon { width: 28px; height: 28px; }
+.telegram-entry h1 { font-size: 27px; line-height: 1.2; margin-bottom: 14px; }
+.telegram-entry p { margin-bottom: 20px; }
+.telegram-entry .field-help { margin-block: 16px 0; }
+.telegram-preview-link { display: block; margin-top: 18px; color: var(--blue); font-size: 13px; text-align: center; }
+
+.telegram-miniapp { padding-top: var(--telegram-safe-top, 0px); }
+html:has(.telegram-miniapp) { scroll-padding-block: 80px 110px; }
+.telegram-miniapp .university-strip, .telegram-miniapp .site-footer, .telegram-miniapp .campus-showcase { display: none; }
+.telegram-miniapp .mobile-nav { padding-bottom: max(8px, var(--telegram-safe-bottom, 0px), env(safe-area-inset-bottom)); }
+.telegram-miniapp .main-content { padding-bottom: calc(95px + var(--telegram-safe-bottom, 0px)); }
+.telegram-miniapp .floating-actions { bottom: calc(90px + var(--telegram-safe-bottom, 0px)); }
+.telegram-miniapp .food-intro h1 { font-size: clamp(28px, 3.3vw, 42px); }
+.telegram-miniapp .food-ribbon { height: clamp(72px, 8vw, 100px); }
+
+@media (max-width: 760px) {
+  .telegram-entry { margin-block: 12px; padding: 24px; }
+  .telegram-miniapp .brand { font-size: 25px; }
+  .telegram-miniapp .brand-sub { display: none; }
+  .telegram-miniapp .header-inner { height: 62px; }
+  .telegram-miniapp .campus-chat-heading { margin-bottom: 16px; }
+}

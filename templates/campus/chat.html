@@ -3,7 +3,7 @@
 {% block title %}Чат кампуса — ДоскаСВФУ{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'ads/css/campus-chat.css' %}?v=7">
-<script defer src="{% static 'ads/js/campus-chat.js' %}?v=6"></script>
+<script defer src="{% static 'ads/js/campus-chat.js' %}?v=7"></script>
 {% endblock %}
 {% block content %}
 <section class="campus-chat" aria-labelledby="campus-chat-title" data-campus-chat
@@ -64,7 +64,7 @@
         </div>
       </div>
       {% if not chat_is_archive %}
-      <div class="campus-chat-compose" id="campus-compose">
+      <div class="campus-chat-compose" id="campus-compose"{% if chat_search_draft %} data-campus-search-draft{% endif %}>
         <button type="button" class="campus-chat-jump" data-campus-jump hidden>К новым сообщениям ↓</button>
         <form method="post" action="{% url 'campus:chat' %}{% if chat_room or chat_wanted %}?{% if chat_room %}room={{ chat_room.pk }}{% endif %}{% if chat_room and chat_wanted %}&amp;{% endif %}{% if chat_wanted %}view=wanted{% endif %}{% endif %}" data-campus-composer>
           {% csrf_token %}
@@ -87,6 +87,7 @@
             <button class="btn btn-primary campus-chat-send" type="submit" aria-label="Отправить сообщение">{% include "components/icon.html" with name="send" %}<span>Отправить</span></button>
           </div>
         </form>
+        {% if chat_search_draft %}<p class="field-help">Если вещь нужна к определённому дню, добавьте срок перед отправкой.</p>{% endif %}
         <div class="campus-chat-caption"><span>Общаемся уважительно. Без мата и запрещённых товаров.</span><span data-campus-status role="status"></span><span data-campus-send-status role="status"></span></div>
       </div>
       {% endif %}

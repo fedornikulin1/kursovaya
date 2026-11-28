@@ -1,9 +1,15 @@
 from django.urls import path
-from . import notification_views, views
+from . import notification_views, telegram_views, views
 
 app_name = "ads"
 urlpatterns = [
     path("", views.AdListView.as_view(), name="ad_list"),
+    path("telegram/", telegram_views.entry, name="telegram_entry"),
+    path("telegram/auth/", telegram_views.authenticate, name="telegram_auth"),
+    path("telegram/connect/", telegram_views.connect, name="telegram_connect"),
+    path("telegram/disconnect/", telegram_views.disconnect, name="telegram_disconnect"),
+    path("telegram/preview/", telegram_views.preview, name="telegram_preview"),
+    path("telegram/exit/", telegram_views.exit_preview, name="telegram_exit"),
     path("register/", views.register, name="register"),
     path("register/confirm/", views.confirm_registration_email, name="confirm_email"),
     path("ad/create/", views.ad_form, name="ad_create"),
@@ -20,8 +26,10 @@ urlpatterns = [
     path("my-ads/", views.MyAdsListView.as_view(), name="my_ads"),
     path("notifications/", notification_views.inbox, name="notifications"),
     path("notifications/count/", notification_views.count, name="notification_count"),
+    path("notifications/preview/", notification_views.preview, name="notification_preview"),
     path("notifications/read-all/", notification_views.read_all, name="notifications_read_all"),
     path("notifications/<int:pk>/open/", notification_views.open_notification, name="notification_open"),
+    path("notifications/<int:pk>/review-listing/", notification_views.review_listing, name="notification_review_listing"),
     path("messages/", views.inbox, name="inbox"),
     path("messages/sidebar/", views.inbox_sidebar, name="inbox_sidebar"),
     path("messages/<int:pk>/", views.conversation, name="conversation"),

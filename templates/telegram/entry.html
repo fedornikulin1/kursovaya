@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}ДоскаСВФУ в Telegram{% endblock %}
+{% block content %}
+  <section class="surface telegram-entry" aria-labelledby="telegram-title">
+    <span class="telegram-entry-mark">{% include "components/icon.html" with name="grid" %}</span>
+    <h1 id="telegram-title">ДоскаСВФУ в Telegram</h1>
+    {% if connect_account %}
+      <p class="muted">Подключите аккаунт Доски один раз. Ваши объявления, переписки и избранное будут доступны здесь.</p>
+      {% if error %}<p class="form-errors" role="alert">{{ error }}</p>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        {% if user.is_authenticated %}
+          <p>Подключить к аккаунту <strong>{{ user.get_full_name|default:user.username }}</strong>?</p>
+        {% else %}
+          {% include "components/fields.html" %}
+        {% endif %}
+        <button class="btn btn-primary w-full" type="submit">Подключить аккаунт</button>
+      </form>
+      <p class="field-help">Для входа нужен аккаунт с доступом к площадке. Его можно уточнить у администратора.</p>
+    {% elif telegram_enabled %}
+      <p class="muted" data-telegram-status role="status">Подключаем ваш аккаунт…</p>
+      <form data-telegram-gate="{% url 'ads:telegram_auth' %}">{% csrf_token %}</form>
+      <noscript><p>Для входа через Telegram включите JavaScript.</p></noscript>
+    {% else %}
+      <p class="muted">Приложение готовится к запуску. Пока Доской можно пользоваться на сайте.</p>
+    {% endif %}
+    {% if not connect_account %}
+      <a class="btn btn-outline w-full" href="{% url 'ads:ad_list' %}">Открыть каталог</a>
+    {% endif %}
+    {% if telegram_preview_available %}
+      <a class="telegram-preview-link" href="{% url 'ads:telegram_preview' %}">Посмотреть интерфейс приложения</a>
+    {% endif %}
+  </section>
+{% endblock %}

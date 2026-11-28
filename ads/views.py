@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.conf import settings
 from datetime import timedelta
 from smtplib import SMTPException
+from urllib.parse import urlencode
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core import signing
@@ -167,6 +168,23 @@ class AdListView(ListView):
         )
         if self.request.user.is_authenticated:
             context.update(saved_search_context(self.request.user, self.filterset.saved_query()))
+        if not context["paginator"].count:
+            filters = self.filterset.form.cleaned_data
+            search = filters.get("q") or filters.get("title")
+            if search:
+                room = filters.get("dormitory")
+                if not room and self.request.user.is_authenticated:
+                    room = str(getattr(getattr(self.request.user, "profile", None), "dormitory_id", "") or "")
+                dormitory = None
+                if room and room.isascii() and room.isdecimal() and len(room) <= 10:
+                    dormitory = context["dormitories"].filter(pk=int(room)).first()
+                ask_params = {"view": "wanted", "ask": search[:200]}
+                if dormitory:
+                    ask_params["room"] = dormitory.pk
+                elif not room and not self.request.user.is_authenticated:
+                    ask_params["home_room"] = "1"
+                context["ask_dormitory"] = dormitory
+                context["ask_url"] = f"{reverse('campus:chat')}?{urlencode(ask_params)}#campus-compose"
         return context
 
 
