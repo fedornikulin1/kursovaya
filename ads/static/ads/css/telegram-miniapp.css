@@ -11,7 +11,6 @@ html:has(.telegram-miniapp) { scroll-padding-block: 80px 110px; }
 .telegram-miniapp .university-strip, .telegram-miniapp .site-footer, .telegram-miniapp .campus-showcase { display: none; }
 .telegram-miniapp { --mobile-nav-inset: max(8px, var(--telegram-safe-bottom, 0px), env(safe-area-inset-bottom)); }
 .telegram-miniapp .main-content { padding-bottom: calc(95px + var(--telegram-safe-bottom, 0px)); }
-.telegram-miniapp .floating-actions { bottom: calc(90px + var(--telegram-safe-bottom, 0px)); }
 .telegram-miniapp .food-intro h1 { font-size: clamp(28px, 3.3vw, 42px); }
 .telegram-miniapp .food-ribbon { height: clamp(72px, 8vw, 100px); }
 

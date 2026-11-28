@@ -24,8 +24,8 @@
     <link rel="stylesheet" href="{% static 'ads/css/iteration.css' %}?v=8">
     <script defer src="{% static 'ads/js/photo-editor.js' %}?v=8"></script>
     <script defer src="{% static 'ads/js/interface.js' %}?v=8"></script>
-    <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=6">
-    <script defer src="{% static 'ads/js/help.js' %}?v=4"></script>
+    <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=7">
+    <script defer src="{% static 'ads/js/help.js' %}?v=5"></script>
     <link rel="stylesheet" href="{% static 'ads/css/campus.css' %}?v=4">
     <script defer src="{% static 'ads/js/campus.js' %}?v=2"></script>
     <link rel="stylesheet" href="{% static 'ads/css/micro.css' %}?v=2">
@@ -34,14 +34,14 @@
     <script defer src="{% static 'ads/js/hero-showcase.js' %}?v=8"></script>
     <link rel="stylesheet" href="{% static 'ads/vendor/flatpickr/flatpickr.min.css' %}">
     <link rel="stylesheet" href="{% static 'ads/css/controls.css' %}?v=5">
-    <link rel="stylesheet" href="{% static 'ads/css/header-navigation.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'ads/css/header-navigation.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'ads/css/profile.css' %}?v=2">
     <link rel="stylesheet" href="{% static 'ads/css/notifications.css' %}?v=4">
     {% if user.is_authenticated %}<script defer src="{% static 'ads/js/notifications.js' %}?v=2"></script>{% endif %}
     <script defer src="{% static 'ads/vendor/flatpickr/flatpickr.min.js' %}"></script>
     <script defer src="{% static 'ads/vendor/flatpickr/ru.js' %}"></script>
     <script defer src="{% static 'ads/js/calendar.js' %}?v=2"></script>
-    {% if telegram_miniapp %}<link rel="stylesheet" href="{% static 'ads/css/telegram-miniapp.css' %}?v=3">{% endif %}
+    {% if telegram_miniapp %}<link rel="stylesheet" href="{% static 'ads/css/telegram-miniapp.css' %}?v=4">{% endif %}
     {% block extra_head %}{% endblock %}
   </head>
   <body class="{% if telegram_miniapp %}telegram-miniapp {% endif %}{% if reduce_motion %}reduce-motion {% endif %}{% block body_class %}{% endblock %}">
@@ -68,7 +68,7 @@
         </a>
         {% include "components/header_navigation.html" %}
         <div class="header-actions">
-          <a class="mobile-help-link" href="{% url 'support:help' %}" aria-label="Помощь">{% include "components/icon.html" with name="help" %}{% if unread_support_answers %}<span class="help-dot"></span>{% endif %}</a>
+          <a class="mobile-help-link" href="{% url 'support:help' %}" aria-label="Помощь">{% include "components/icon.html" with name="headset" %}{% if unread_support_answers %}<span class="help-dot"></span>{% endif %}</a>
           <a href="{% url 'ads:ad_create' %}" class="btn btn-primary btn-publish" aria-label="Разместить объявление">
             {% include "components/icon.html" with name="plus" %}
             <span class="header-publish-label">Разместить объявление</span>
@@ -165,12 +165,6 @@
         <span>Профиль</span>
       </a>
     </nav>
-    <div class="floating-actions">
-      <button type="button" class="scroll-to-top" data-scroll-to-top aria-label="К началу страницы" title="Наверх">{% include "components/icon.html" with name="arrow" %}</button>
-      <a href="{% if request.resolver_match.app_name == 'support' and request.resolver_match.url_name == 'create' %}#main{% else %}{% url 'support:create' %}{% endif %}"
-         class="support-launcher" aria-label="Написать в поддержку" title="Поддержка">
-        {% include "components/icon.html" with name="help" %}
-      </a>
-    </div>
+    <button type="button" class="scroll-to-top" data-scroll-to-top aria-label="К началу страницы" title="Наверх">{% include "components/icon.html" with name="arrow" %}</button>
   </body>
 </html>

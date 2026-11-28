@@ -26,9 +26,9 @@
       <span class="header-nav-label">Сообщения</span>
       {% if unread_messages %}<span class="notification-count">{{ unread_messages }}</span>{% endif %}
     </a>
-    <a href="{% url 'support:help' %}" aria-label="Помощь"
+    <a class="header-help-link" href="{% url 'support:help' %}" aria-label="Помощь"
        {% if route == 'help' and section == 'support' %}aria-current="page"{% elif section == 'support' %}aria-current="location"{% endif %}>
-      {% include "components/icon.html" with name="help" %}
+      {% include "components/icon.html" with name="headset" %}
       <span class="header-nav-label">Помощь</span>
       {% if unread_support_answers %}<span class="notification-count">{{ unread_support_answers }}</span>{% endif %}
     </a>

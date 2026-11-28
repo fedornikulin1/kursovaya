@@ -86,6 +86,12 @@
     display: none;
   }
 
+  .desktop-nav > .header-help-link > .icon {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+
   .desktop-nav > a > .header-nav-label,
   .header-actions .btn-publish .header-publish-label,
   .header-actions .btn-publish .header-publish-arrow {
