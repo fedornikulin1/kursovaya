@@ -18,7 +18,7 @@ from django.views.decorators.http import require_http_methods
 
 from config.admin_site import WorkspaceAdminMixin
 from .authentication import APPROVED_STUDENTS, block_account, revoke_refresh_tokens, set_account_access
-from .models import Ad, AdImage, Category, Favorite, Message, Response, Review, UserProfile
+from .models import Ad, AdImage, Category, Favorite, FoodShop, Message, Response, Review, UserProfile
 from .validators import MAX_IMAGES
 
 
@@ -26,6 +26,15 @@ from .validators import MAX_IMAGES
 class CategoryAdmin(WorkspaceAdminMixin, admin.ModelAdmin):
     list_display = ["name", "sort_order", "is_active"]
     list_editable = ["sort_order", "is_active"]
+
+
+@admin.register(FoodShop)
+class FoodShopAdmin(WorkspaceAdminMixin, admin.ModelAdmin):
+    list_display = ["title", "owner", "dormitory", "is_open", "moderation_hidden"]
+    list_filter = ["is_open", "moderation_hidden", "dormitory"]
+    list_select_related = ["owner", "dormitory"]
+    search_fields = ["title__search_lower__contains", "owner__username__search_lower__contains"]
+    autocomplete_fields = ["owner"]
 
 
 class AdImageFormSet(BaseInlineFormSet):

@@ -25,7 +25,7 @@ from django.contrib.auth.views import LoginView
 from .filters import AdFilter
 from .forms import AdForm, MessageForm, ProfileForm, RegisterForm, ReviewForm, SettingsForm
 from .models import Ad, AdImage, Category, Favorite, Message, Response, Review, SavedSearch
-from .selectors import catalogue, conversations, visible_ads, hero_picks
+from .selectors import FOOD_CATEGORY, FOOD_SHOP_KINDS, catalogue, conversations, visible_ads, hero_picks
 from .services import (
     create_review,
     direct_pair,
@@ -110,7 +110,7 @@ class AdListView(ListView):
     def get_queryset(self):
         queryset = catalogue(self.request.user).filter(status=Ad.Status.ACTIVE)
         if self.request.GET.get("food") == "1":
-            queryset = queryset.filter(category__name="Продукты")
+            queryset = queryset.filter(category__name=FOOD_CATEGORY).select_related("author__food_shop")
         self.filterset = AdFilter(
             self.request.GET, queryset=queryset
         )
@@ -131,6 +131,7 @@ class AdListView(ListView):
         context.update(
             filter=self.filterset,
             food_mode=self.request.GET.get("food") == "1",
+            food_shop_kinds=FOOD_SHOP_KINDS,
             dormitories=Dormitory.objects.filter(is_active=True),
             querystring=params.urlencode(),
             categories=Category.objects.filter(is_active=True).annotate(
@@ -268,6 +269,12 @@ def ad_detail(request, pk):
 
 def ad_detail_context(request, ad, message_form=None):
     seller_profile = profile_for(ad.author)
+    seller_shop = None
+    if (
+        ad.category.name == FOOD_CATEGORY and ad.category.is_active
+        and ad.status == Ad.Status.ACTIVE and not ad.moderation_hidden and ad.kind in FOOD_SHOP_KINDS
+    ):
+        seller_shop = getattr(ad.author, "food_shop", None)
     rating = ad.author.reviews_received.aggregate(average=Avg("rating"), count=Count("id"))
     existing = None
     if request.user.is_authenticated and request.user.pk != ad.author_id:
@@ -275,6 +282,7 @@ def ad_detail_context(request, ad, message_form=None):
     return {
         "ad": ad,
         "seller_profile": seller_profile,
+        "seller_shop": seller_shop if seller_shop and seller_shop.is_public else None,
         "rating": rating,
         "message_form": message_form if message_form is not None else MessageForm(),
         "existing_conversation": existing,
@@ -302,7 +310,10 @@ def ad_form(request, pk=None):
     if not pk:
         initial["dormitory"] = getattr(getattr(request.user, "profile", None), "dormitory_id", None)
         if request.GET.get("food") == "1":
-            initial["category"] = Category.objects.filter(name="Продукты", is_active=True).values_list("pk", flat=True).first()
+            initial["category"] = Category.objects.filter(name=FOOD_CATEGORY, is_active=True).values_list("pk", flat=True).first()
+            shop = getattr(request.user, "food_shop", None)
+            if shop and shop.dormitory_id and shop.dormitory.is_active:
+                initial["dormitory"] = shop.dormitory_id
     form = AdForm(request.POST or None, request.FILES or None, instance=ad, initial=initial)
     if request.method == "POST" and form.is_valid():
         try:

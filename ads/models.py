@@ -77,6 +77,41 @@ class EmailConfirmation(models.Model):
     attempts = models.PositiveSmallIntegerField(default=0)
 
 
+class FoodShop(models.Model):
+    class Theme(models.TextChoices):
+        HONEY = "honey", "Медовая"
+        BLUE = "blue", "Синяя"
+        MINT = "mint", "Мятная"
+
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="food_shop",
+        verbose_name="Владелец",
+    )
+    title = models.CharField("Название лавки", max_length=55)
+    description = models.TextField("О лавке", max_length=250, blank=True)
+    dormitory = models.ForeignKey(
+        "campus.Dormitory", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="food_shops", verbose_name="Общежитие",
+    )
+    theme = models.CharField("Цвет витрины", max_length=8, choices=Theme.choices, default=Theme.HONEY)
+    is_open = models.BooleanField("Показывать лавку покупателям", default=True)
+    moderation_hidden = models.BooleanField("Скрыта модератором", default=False)
+
+    class Meta:
+        verbose_name = "Лавка"
+        verbose_name_plural = "Лавки"
+
+    @property
+    def is_public(self):
+        return self.is_open and not self.moderation_hidden
+
+    def get_absolute_url(self):
+        return reverse("ads:food_shop", args=[self.pk])
+
+    def __str__(self):
+        return self.title
+
+
 class Category(models.Model):
     name = models.CharField("Название", max_length=100, unique=True)
     icon = models.CharField("Иконка", max_length=24, default="grid")

@@ -1,0 +1,17 @@
+<div class="food-sections">
+  <nav class="food-section-links" aria-label="Разделы продуктов">
+    <a href="{% url 'ads:ad_list' %}?food=1#food-sections"{% if not shop_tab %} aria-current="page"{% endif %} id="food-sections">
+      {% include "components/icon.html" with name="grid" %} Товары
+    </a>
+    <a href="{% url 'ads:food_shops' %}"{% if shop_tab %} aria-current="page"{% endif %}>
+      {% include "components/icon.html" with name="bag" %} Лавки соседей
+    </a>
+  </nav>
+  <a class="btn btn-outline food-my-shop" href="{% url 'ads:food_shop_edit' %}">
+    {% if user.is_authenticated and user.food_shop %}
+      Моя лавка {% include "components/icon.html" with name="arrow" %}
+    {% else %}
+      {% include "components/icon.html" with name="plus" %} Открыть лавку
+    {% endif %}
+  </a>
+</div>

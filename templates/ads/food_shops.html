@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Лавки соседей — ДоскаСВФУ{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=1">{% endblock %}
+{% block content %}
+  <div class="shop-page">
+    {% include "components/food_sections.html" %}
+    <header class="shop-directory-heading">
+      <h1>Лавки соседей</h1>
+      <p>Снеки, сладости и напитки на витринах студентов. За покупкой обращайтесь в чат.</p>
+    </header>
+    <form method="get" class="shop-search">
+      <label class="shop-search-field">
+        {% include "components/icon.html" with name="search" %}
+        <span class="sr-only">Поиск по лавкам</span>
+        <input type="search" name="q" maxlength="80" value="{{ shop_query }}" placeholder="Название лавки">
+      </label>
+      <label class="shop-search-dorm">
+        <span class="sr-only">Общежитие</span>
+        <select name="dormitory" data-pretty-select>
+          <option value="">Все общежития</option>
+          {% for dormitory in dormitories %}
+            <option value="{{ dormitory.pk }}"{% if request.GET.dormitory == dormitory.pk|stringformat:'s' %} selected{% endif %}>{{ dormitory.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn-primary" type="submit">Найти</button>
+    </form>
+    {% if shops %}
+      <div class="shop-grid">
+        {% for shop in shops %}
+          <a class="shop-tile shop-theme-{{ shop.theme }}" href="{{ shop.get_absolute_url }}">
+            <div class="shop-tile-banner">
+              <span class="shop-emblem">{% include "components/icon.html" with name="bag" %}</span>
+              <span class="shop-tile-count">На витрине {{ shop.product_count }}</span>
+            </div>
+            <div class="shop-tile-body">
+              <h2>{{ shop.title }}</h2>
+              <span class="shop-location">{% include "components/icon.html" with name="pin" %} {% if shop.dormitory.is_active %}{{ shop.dormitory.name }}{% else %}Кампус СВФУ{% endif %}</span>
+              {% if shop.description %}<p>{{ shop.description }}</p>{% endif %}
+              <div class="shop-tile-footer">
+                <span>{{ shop.owner.get_full_name|default:shop.owner.username }}</span>
+                <span class="shop-tile-arrow">{% include "components/icon.html" with name="arrow" %}</span>
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+      {% include "components/pagination.html" %}
+    {% else %}
+      <div class="shop-empty">
+        {% include "components/icon.html" with name="bag" %}
+        {% if shop_query or request.GET.dormitory %}
+          <h2>Лавки не нашлись</h2>
+          <a class="btn btn-outline" href="{% url 'ads:food_shops' %}">Сбросить поиск</a>
+        {% else %}
+          <h2>Здесь появятся лавки соседей</h2>
+          <p>Откройте лавку и разместите первый товар, чтобы витрина появилась в списке.</p>
+          <a class="btn btn-outline" href="{% url 'ads:ad_list' %}?food=1#catalog-results">Смотреть все товары</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

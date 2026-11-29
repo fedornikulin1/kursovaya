@@ -1,9 +1,12 @@
 from django.urls import path
-from . import notification_views, telegram_views, views
+from . import food_views, notification_views, telegram_views, views
 
 app_name = "ads"
 urlpatterns = [
     path("", views.AdListView.as_view(), name="ad_list"),
+    path("products/shops/", food_views.FoodShopListView.as_view(), name="food_shops"),
+    path("products/shops/mine/", food_views.edit_food_shop, name="food_shop_edit"),
+    path("products/shops/<int:pk>/", food_views.FoodShopDetailView.as_view(), name="food_shop"),
     path("telegram/", telegram_views.entry, name="telegram_entry"),
     path("telegram/auth/", telegram_views.authenticate, name="telegram_auth"),
     path("telegram/connect/", telegram_views.connect, name="telegram_connect"),

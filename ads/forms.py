@@ -4,13 +4,48 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 
-from .models import Ad, AdImage, Category, Review, UserProfile
+from .models import Ad, AdImage, Category, FoodShop, Review, UserProfile
 from .services import save_profile
 from .validators import MAX_IMAGES, validate_image
 
 User = get_user_model()
+
+
+class FoodShopForm(forms.ModelForm):
+    class Meta:
+        model = FoodShop
+        fields = ["title", "description", "dormitory", "theme", "is_open"]
+        widgets = {
+            "title": forms.TextInput(attrs={"placeholder": "Например, Чайная на восьмом"}),
+            "description": forms.Textarea(attrs={"rows": 3, "placeholder": "Что у вас можно взять?"}),
+            "dormitory": forms.Select(attrs={"data-pretty-select": ""}),
+            "theme": forms.Select(attrs={"data-pretty-select": ""}),
+        }
+        help_texts = {"is_open": "На паузе витрина скрыта, а объявления остаются в каталоге."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from campus.models import Dormitory
+
+        self.fields["dormitory"].queryset = Dormitory.objects.filter(
+            Q(is_active=True) | Q(pk=self.instance.dormitory_id)
+        )
+        self.fields["dormitory"].empty_label = "Без общежития"
+
+    def clean(self):
+        from config.content_moderation import validate_listing_text
+
+        data = super().clean()
+        try:
+            validate_listing_text(data.get("title", ""), data.get("description", ""), location="лавке")
+        except ValidationError as exc:
+            for field, errors in exc.error_dict.items():
+                self.add_error(field, errors)
+        return data
 
 
 class MultipleFileInput(forms.ClearableFileInput):

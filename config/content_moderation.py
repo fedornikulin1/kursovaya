@@ -89,14 +89,19 @@ def validate_campus_chat_body(body, *, wanted=False):
         )
 
 
-def validate_listing_text(title, description, exchange_for=""):
+def validate_listing_text(title, description, exchange_for="", *, location="объявлениях"):
+    profanity_error = (
+        "Уберите ненормативную лексику из объявления."
+        if location == "объявлениях"
+        else f"В {location} нельзя использовать ненормативную лексику."
+    )
     for field, value in (
         ("title", title), ("description", description), ("description", exchange_for)
     ):
         normalized = _normalize(value)
         if _has_prohibited_transaction(normalized, wanted=True):
             raise ValidationError({
-                field: "В объявлениях нельзя предлагать или искать запрещённые товары и документы."
+                field: f"В {location} нельзя предлагать или искать запрещённые товары и документы."
             })
         if _has_profanity(normalized):
-            raise ValidationError({field: "Уберите ненормативную лексику из объявления."})
+            raise ValidationError({field: profanity_error})

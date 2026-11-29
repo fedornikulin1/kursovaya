@@ -14,6 +14,7 @@ WRITE_ROUTES = {
     "ads:ad_create": ("new-ad", 8, 3600, None),
     "api-ad-list": ("new-ad", 8, 3600, None),
     "ads:ad_update": ("edit-ad", 30, 60, None),
+    "ads:food_shop_edit": ("edit-food-shop", 12, 60, 16 * 1024),
     "api-ad-detail": ("edit-ad", 30, 60, None),
     "api-ad-photos": ("edit-ad", 30, 60, None),
     "ads:contact_seller": ("direct-message", 30, 60, 64 * 1024),

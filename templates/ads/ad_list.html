@@ -3,7 +3,8 @@
 {% block title %}{% if food_mode %}Продукты — ДоскаСВФУ{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block extra_head %}
   {% if food_mode %}
-    <link rel="stylesheet" href="{% static 'ads/css/food-catalog.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'ads/css/food-catalog.css' %}?v=11">
+    <link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=1">
     <script defer src="{% static 'ads/js/food-ribbon.js' %}?v=4"></script>
   {% endif %}
   <script defer src="{% static 'ads/js/saved-searches.js' %}?v=1"></script>
@@ -11,6 +12,7 @@
 {% block content %}
   {% if food_mode %}
     {% include "components/food_hero.html" %}
+    {% include "components/food_sections.html" %}
   {% else %}
     {% include "components/campus_hero.html" %}
   {% endif %}

@@ -59,7 +59,11 @@
       {% if ad.dormitory %}{{ ad.dormitory }}{% else %}{{ ad.location }}{% endif %}
     </p>
     <div class="listing-meta">
-      <span>{{ ad.author.first_name|default:ad.author.username }}</span>
+      {% if food_mode and ad.kind in food_shop_kinds and ad.category.is_active and ad.author.food_shop.is_public %}
+        <a class="listing-shop-link" href="{{ ad.author.food_shop.get_absolute_url }}">{{ ad.author.food_shop.title }}</a>
+      {% else %}
+        <span>{{ ad.author.first_name|default:ad.author.username }}</span>
+      {% endif %}
       <time datetime="{{ ad.created_at|date:'c' }}">
       {{ ad.created_at|date:'d M' }}</time>
     </div>

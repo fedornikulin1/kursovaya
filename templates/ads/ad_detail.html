@@ -129,6 +129,11 @@
             {% endif %}
           </div>
           <p class="seller-extra">На доске с {{ ad.author.date_joined|date:'M Y' }} · <a href="{% url 'ads:user_profile' ad.author.username %}">Объявлений: {{ seller_ads_count }}</a></p>
+          {% if seller_shop %}
+            <a class="btn btn-outline w-full" href="{{ seller_shop.get_absolute_url }}">
+              {% include "components/icon.html" with name="bag" %} Лавка «{{ seller_shop.title }}»
+            </a>
+          {% endif %}
         </div>
         {% if user.is_authenticated and ad.contact_info %}
           <p class="muted contact-text">{{ ad.contact_info }}</p>

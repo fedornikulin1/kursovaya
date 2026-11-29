@@ -132,7 +132,7 @@
         {% include "components/icon.html" with name="grid" %}
         <span>Каталог</span>
       </a>
-      <a href="{% url 'ads:ad_list' %}?food=1">
+      <a href="{% url 'ads:ad_list' %}?food=1"{% if food_mode %} aria-current="page"{% endif %}>
         {% include "components/icon.html" with name="book" %}
         <span>Продукты</span>
       </a>

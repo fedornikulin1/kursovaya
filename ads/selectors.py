@@ -5,7 +5,10 @@ from django.db.models.functions import Coalesce
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from .authentication import APPROVED_STUDENTS
-from .models import Ad, Favorite, Message, Response
+from .models import Ad, Favorite, FoodShop, Message, Response
+
+FOOD_CATEGORY = "Продукты"
+FOOD_SHOP_KINDS = (Ad.Kind.SELL, Ad.Kind.GIVE, Ad.Kind.EXCHANGE)
 
 
 def catalogue(user=None, *, include_own_hidden=False):
@@ -32,6 +35,23 @@ def visible_ads(user):
     if user.is_authenticated:
         condition |= Q(author=user)
     return catalogue(user, include_own_hidden=True).filter(condition)
+
+
+def food_shop_products(user=None):
+    return catalogue(user).filter(
+        status=Ad.Status.ACTIVE, category__name=FOOD_CATEGORY, category__is_active=True,
+        kind__in=FOOD_SHOP_KINDS,
+    )
+
+
+def public_food_shops():
+    products = food_shop_products().order_by().values("pk")
+    return (
+        FoodShop.objects.filter(is_open=True, moderation_hidden=False)
+        .select_related("owner", "dormitory")
+        .annotate(product_count=Count("owner__ads", filter=Q(owner__ads__in=products)))
+        .filter(product_count__gt=0)
+    )
 
 
 def hero_picks(user, limit=6):

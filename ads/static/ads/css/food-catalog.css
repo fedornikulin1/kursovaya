@@ -136,6 +136,8 @@
 }
 
 .food-search { margin-block: 20px 24px; }
+.listing-shop-link { min-width: 0; overflow: hidden; color: #244fcf; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.listing-shop-link:hover { text-decoration: underline; }
 .food-search .search-bar { transition: border-color 160ms ease, box-shadow 160ms ease; }
 .food-search .search-bar:focus-within {
   border-color: #98b3f2;
