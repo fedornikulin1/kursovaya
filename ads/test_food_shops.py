@@ -1,12 +1,16 @@
+from io import BytesIO
+
+from PIL import Image
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from campus.models import Dormitory
 
 from .authentication import APPROVED_STUDENTS
-from .models import Ad, Category, FoodShop
+from .models import Ad, Category, FoodShop, FoodShopEngagement
 
 
 @override_settings(
@@ -84,6 +88,85 @@ class FoodShopTests(TestCase):
         self.assertTrue(shop.is_open)
         self.assertTrue(shop.moderation_hidden)
         self.assertContains(self.client.get(shop.get_absolute_url()), "Модератор скрыл витрину")
+
+    def test_views_and_likes_are_unique_and_popularity_uses_both(self):
+        first = FoodShop.objects.create(owner=self.seller, title="Чайная")
+        second = FoodShop.objects.create(owner=self.buyer, title="Сладкая полка")
+        self.product("Чай")
+        self.product("Сладости", author=self.buyer)
+        visitor = get_user_model().objects.create_user("shop_visitor")
+        self.client.get(second.get_absolute_url())
+        self.assertFalse(second.engagements.exists())
+        self.client.force_login(self.buyer)
+        self.client.get(second.get_absolute_url())
+        self.assertFalse(second.engagements.exists())
+        self.assertEqual(self.client.post(reverse("ads:food_shop_like", args=[second.pk]), {"action": "like"}).status_code, 403)
+
+        self.client.force_login(visitor)
+        self.client.head(second.get_absolute_url())
+        self.assertFalse(second.engagements.exists())
+        self.client.get(second.get_absolute_url())
+        stats = self.client.get(second.get_absolute_url()).context["shop_stats"]
+        self.assertEqual(stats, {"viewer_count": 1, "like_count": 0})
+        like = reverse("ads:food_shop_like", args=[second.pk])
+        for _ in range(2):
+            self.assertEqual(self.client.post(like, {"action": "like"}).status_code, 302)
+        response = self.client.get(self.directory, {"sort": "popular"})
+        self.assertEqual(list(response.context["shops"]), [second, first])
+        self.assertEqual(response.context["shops"][0].like_count, 1)
+        self.client.post(like, {"action": "unlike"})
+        engagement = FoodShopEngagement.objects.get(shop=second, user=visitor)
+        self.assertTrue(engagement.viewed)
+        self.assertFalse(engagement.liked)
+
+    def test_price_order_compares_only_products_that_match_search(self):
+        first = FoodShop.objects.create(owner=self.seller, title="Чайная")
+        second = FoodShop.objects.create(owner=self.buyer, title="Сладкая полка")
+        tea = self.product("Чай с мятой", price="140.50")
+        cheap = self.product("чай с мятой", author=self.buyer, price="90.25")
+        duplicate = self.product("чай с мятой", author=self.buyer, price="105.00")
+        self.product("Булочка", price="10.00")
+        self.product("Чай архивный", price="5.00", status=Ad.Status.ARCHIVED)
+
+        response = self.client.get(self.directory, {"sort": "price", "q": "ЧАЙ"})
+        self.assertEqual(list(response.context["shops"]), [second, first])
+        self.assertContains(response, "90,25 ₽")
+        self.assertNotContains(response, "от 10 ₽")
+        detail = self.client.get(tea.get_absolute_url())
+        self.assertTemplateUsed(detail, "ads/food_product.html")
+        self.assertContains(detail, cheap.get_absolute_url())
+        self.assertNotContains(detail, duplicate.get_absolute_url())
+        self.assertContains(detail, "Сладкая полка")
+        self.assertContains(detail, "140,50 ₽")
+
+    def test_photo_upload_and_short_form_reuse_listing_flow(self):
+        def photo(name="photo.png"):
+            data = BytesIO()
+            Image.new("RGB", (32, 24), "blue").save(data, format="PNG")
+            return SimpleUploadedFile(name, data.getvalue(), content_type="image/png")
+
+        self.client.force_login(self.seller)
+        add = reverse("ads:food_shop_add_product")
+        self.assertEqual(self.client.get(add).status_code, 404)
+        shop_data = {"title": "Чайная", "theme": "blue", "is_open": "on", "dormitory": self.dormitory.pk}
+        self.client.post(self.edit, {**shop_data, "cover": photo()})
+        shop = FoodShop.objects.get(owner=self.seller)
+        self.assertTrue(shop.cover.name.endswith(".jpg"))
+        self.assertContains(self.client.get(shop.get_absolute_url()), shop.cover.url)
+
+        response = self.client.post(add, {"title": "Продаю поддельные паспорта", "price": "10"})
+        self.assertFormError(response.context["form"], "title", "В объявлениях нельзя предлагать или искать запрещённые товары и документы.")
+        response = self.client.post(add, {"title": "Чай с ромашкой", "price": "89.99", "image": photo()})
+        self.assertRedirects(response, shop.get_absolute_url())
+        product = self.seller.ads.get()
+        self.assertEqual(product.category, self.food)
+        self.assertEqual(product.dormitory, self.dormitory)
+        self.assertTrue(product.image.name.endswith(".jpg"))
+        self.assertContains(self.client.get(product.get_absolute_url()), "89,99 ₽")
+
+        self.client.post(self.edit, {**shop_data, "cover-clear": "on"})
+        shop.refresh_from_db()
+        self.assertFalse(shop.cover)
 
     @override_settings(STUDENT_ACCESS_ONLY=True)
     def test_storefront_respects_student_access_and_account_blocks(self):

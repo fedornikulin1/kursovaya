@@ -3,8 +3,9 @@
 {% block title %}{% if food_mode %}Продукты — ДоскаСВФУ{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block extra_head %}
   {% if food_mode %}
-    <link rel="stylesheet" href="{% static 'ads/css/food-catalog.css' %}?v=11">
-    <link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=1">
+    <link rel="stylesheet" href="{% static 'ads/css/food-catalog.css' %}?v=12">
+    <link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'ads/css/food-items.css' %}?v=1">
     <script defer src="{% static 'ads/js/food-ribbon.js' %}?v=4"></script>
   {% endif %}
   <script defer src="{% static 'ads/js/saved-searches.js' %}?v=1"></script>
@@ -204,7 +205,11 @@
         {% endif %}
         <div class="listing-grid">
           {% for ad in ads %}
-            {% include "components/card.html" %}
+            {% if food_mode and ad.kind in food_shop_kinds %}
+              {% include "components/food_item_card.html" %}
+            {% else %}
+              {% include "components/card.html" %}
+            {% endif %}
           {% empty %}
             {% if food_mode %}
             <div class="food-empty">

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Добавить товар — {{ shop.title }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=2">{% endblock %}
+{% block content %}
+  <div class="shop-page shop-editor">
+    <a class="shop-back" href="{{ shop.get_absolute_url }}">{% include "components/icon.html" with name="arrow" %} К витрине</a>
+    <header class="shop-directory-heading">
+      <h1>Добавить товар</h1>
+      <p>Укажите название и цену. Фото и описание можно добавить при публикации или позже.</p>
+    </header>
+    <form method="post" enctype="multipart/form-data" class="surface form-surface shop-form">
+      {% csrf_token %}
+      {% include "components/fields.html" %}
+      <button type="submit" class="btn btn-primary">Опубликовать товар</button>
+    </form>
+  </div>
+{% endblock %}

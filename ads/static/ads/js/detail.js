@@ -9,9 +9,12 @@
   );
   document
     .querySelector("[data-focus-contact]")
-    ?.addEventListener("click", () =>
-      form?.querySelector("textarea").focus({ preventScroll: true }),
-    );
+    ?.addEventListener("click", (event) => {
+      if (!form) return;
+      event.preventDefault();
+      form.scrollIntoView({ block: "start" });
+      form.querySelector("textarea").focus({ preventScroll: true });
+    });
   const viewer = document.querySelector("[data-photo-viewer]");
   if (!viewer) return;
   const main = document.querySelector("#main-photo");

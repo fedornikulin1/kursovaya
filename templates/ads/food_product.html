@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static %}
+{% block body_class %}detail-page food-product-page{% endblock %}
+{% block title %}{{ ad.title }} — Продукты · ДоскаСВФУ{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'ads/css/ad-detail.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'ads/css/food-items.css' %}?v=1">
+  <script defer src="{% static 'ads/js/detail.js' %}?v=7"></script>
+{% endblock %}
+{% block content %}
+  <div class="food-product-layout">
+    {% include "components/ad_gallery.html" %}
+    <div class="food-product-info">
+      <div class="food-product-summary">
+        {% if seller_shop %}
+          <a class="food-product-shop" href="{{ seller_shop.get_absolute_url }}">{% include "components/icon.html" with name="basket" %} {{ seller_shop.title }}</a>
+        {% endif %}
+        <h1>{{ ad.title }}</h1>
+        <p class="food-product-price">{% include "components/food_price.html" %}</p>
+        {% if ad.moderation_hidden %}
+          <p class="flash">Товар скрыт модератором.</p>
+        {% elif ad.status != 'active' %}
+          <p class="flash">{{ ad.get_status_display }}</p>
+        {% endif %}
+        <div class="food-product-seller">
+          <a href="{% url 'ads:user_profile' ad.author.username %}">
+            <span class="avatar">{% include "components/profile_avatar.html" with portrait=seller_profile person=ad.author only %}</span>
+            <span>{{ ad.author.get_full_name|default:ad.author.username }}{% if rating.count %}<small>★ {{ rating.average|floatformat:1 }} · отзывов {{ rating.count }}</small>{% endif %}</span>
+          </a>
+          <span>{% include "components/icon.html" with name="pin" %} {% if ad.dormitory %}{{ ad.dormitory }}{% else %}{{ ad.location }}{% endif %}</span>
+        </div>
+        <div class="food-product-actions">{% include "components/ad_contact_actions.html" %}</div>
+        {% if user.is_authenticated and ad.contact_info %}<p class="contact-text">{{ ad.contact_info }}</p>{% endif %}
+        {% if can_contact %}<a class="listing-report-link" href="{% url 'support:report_listing' ad.pk %}">Пожаловаться на товар</a>{% endif %}
+      </div>
+      {% if product_offers %}
+        <section class="food-product-section food-product-offers" aria-labelledby="compare-food-prices">
+          <h2 id="compare-food-prices">Предложения с таким же названием</h2>
+          <ul class="food-price-list">
+            {% for offer in product_offers %}
+              <li><a href="{{ offer.get_absolute_url }}">
+                {% include "components/icon.html" with name="basket" %}
+                <span>
+                  <strong>{% if offer.author.food_shop.is_public %}{{ offer.author.food_shop.title }}{% else %}{{ offer.author.get_full_name|default:offer.author.username }}{% endif %}</strong>
+                  {% if offer.dormitory %}<small>{{ offer.dormitory }}</small>{% endif %}
+                </span>
+                <b>{% include "components/food_price.html" with ad=offer %}</b>
+                {% include "components/icon.html" with name="arrow" %}
+              </a></li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+      {% include "components/ad_contact_form.html" %}
+    </div>
+  </div>
+  {% if ad.description and ad.description != ad.title %}
+    <section class="food-product-section"><h2>О товаре</h2><div class="prose">{{ ad.description|linebreaks }}</div></section>
+  {% endif %}
+  {% if ad.kind == 'exchange' and ad.exchange_for %}
+    <section class="food-product-section"><h2>На что обменяю</h2><p>{{ ad.exchange_for }}</p></section>
+  {% endif %}
+  {% include "components/ad_gallery_dialog.html" %}
+{% endblock %}

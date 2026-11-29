@@ -2292,11 +2292,6 @@ input[type="file"]::file-selector-button {
     height: 20px;
     width: 20px;
   }
-  .mobile-products-icon {
-    background-color: currentColor;
-    -webkit-mask: url("../img/products-nav.png") center / 22px no-repeat;
-    mask: url("../img/products-nav.png") center / 22px no-repeat;
-  }
   .mobile-nav > .mobile-add,
   .mobile-nav > a[aria-current="page"] {
     color: var(--blue);

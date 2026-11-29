@@ -15,7 +15,7 @@
     {% endif %}
     <script src="{% static 'ads/js/boot.js' %}?v=3"></script>
     <link rel="stylesheet" href="{% static 'ads/css/tailwind.css' %}">
-    <link rel="stylesheet" href="{% static 'ads/css/app.css' %}?v=20261112-r9">
+    <link rel="stylesheet" href="{% static 'ads/css/app.css' %}?v=20261112-r10">
     <script defer src="{% static 'ads/js/app.js' %}?v=7"></script>
     <link rel="stylesheet" href="{% static 'ads/css/refinements.css' %}?v=5">
     <script defer src="{% static 'ads/js/selects.js' %}?v=9"></script>
@@ -133,7 +133,7 @@
         <span>Каталог</span>
       </a>
       <a href="{% url 'ads:ad_list' %}?food=1"{% if food_mode %} aria-current="page"{% endif %}>
-        <span class="icon mobile-products-icon" aria-hidden="true"></span>
+        {% include "components/icon.html" with name="basket" %}
         <span>Продукты</span>
       </a>
       <a href="{% url 'ads:favorite_list' %}">

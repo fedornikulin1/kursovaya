@@ -1,0 +1,39 @@
+{% if user.pk == ad.author_id %}
+  <a class="btn btn-primary w-full" href="{% url 'ads:ad_update' ad.pk %}">Редактировать</a>
+  <a class="btn btn-outline w-full" href="{% url 'ads:ad_delete' ad.pk %}">Удалить объявление</a>
+{% elif can_contact %}
+  {% if existing_conversation %}
+    <a href="{% url 'ads:conversation' existing_conversation.pk %}"
+       class="btn btn-primary w-full">{% include "components/icon.html" with name="chat" %} Продолжить переписку</a>
+  {% else %}
+    <a href="#contact-form"
+       class="btn btn-primary w-full"
+       data-focus-contact>{% include "components/icon.html" with name="chat" %} Написать продавцу</a>
+  {% endif %}
+  {% if seller_profile.show_phone and seller_profile.phone %}
+    <a href="tel:{{ seller_profile.phone }}" class="btn btn-outline w-full">
+    {% include "components/icon.html" with name="phone" %} {{ seller_profile.phone }}</a>
+  {% endif %}
+  {% if seller_profile.telegram %}
+    <a href="https://t.me/{{ seller_profile.telegram }}"
+       rel="noopener noreferrer"
+       target="_blank"
+       class="btn btn-outline w-full">Написать в Telegram ↗</a>
+  {% endif %}
+{% elif not user.is_authenticated %}
+  <a class="btn btn-primary w-full"
+     href="{% url 'login' %}?next={{ request.path|urlencode }}">Войти и связаться</a>
+{% endif %}
+{% if user.is_authenticated %}
+  <form method="post"
+        action="{% url 'ads:toggle_favorite' ad.pk %}"
+        data-favorite>
+    {% csrf_token %}
+    <button type="submit"
+            class="btn btn-quiet w-full favorite-wide {% if ad.is_favorite %}is-active{% endif %}"
+            aria-pressed="{% if ad.is_favorite %}true{% else %}false{% endif %}">
+      {% include "components/icon.html" with name="heart" %}
+      <span data-favorite-label>{% if ad.is_favorite %}В избранном{% else %}В избранное{% endif %}</span>
+    </button>
+  </form>
+{% endif %}

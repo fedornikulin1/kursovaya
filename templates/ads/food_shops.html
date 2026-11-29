@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Лавки соседей — ДоскаСВФУ{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=2">{% endblock %}
 {% block content %}
   <div class="shop-page">
     {% include "components/food_sections.html" %}
@@ -13,7 +13,15 @@
       <label class="shop-search-field">
         {% include "components/icon.html" with name="search" %}
         <span class="sr-only">Поиск по лавкам</span>
-        <input type="search" name="q" maxlength="80" value="{{ shop_query }}" placeholder="Название лавки">
+        <input type="search" name="q" maxlength="80" value="{{ shop_query }}" placeholder="Название лавки или товара">
+      </label>
+      <label class="shop-search-sort">
+        <span class="sr-only">Сортировка лавок</span>
+        <select name="sort" data-pretty-select>
+          <option value="">{% if account_profile.dormitory_id %}Сначала рядом{% else %}По размеру витрины{% endif %}</option>
+          <option value="popular"{% if request.GET.sort == 'popular' %} selected{% endif %}>Популярные</option>
+          <option value="price"{% if request.GET.sort == 'price' %} selected{% endif %}>Сначала дешевле</option>
+        </select>
       </label>
       <label class="shop-search-dorm">
         <span class="sr-only">Общежитие</span>
@@ -30,7 +38,8 @@
       <div class="shop-grid">
         {% for shop in shops %}
           <a class="shop-tile shop-theme-{{ shop.theme }}" href="{{ shop.get_absolute_url }}">
-            <div class="shop-tile-banner">
+            <div class="shop-tile-banner{% if shop.cover %} has-cover{% endif %}">
+              {% if shop.cover %}<img class="shop-tile-photo" src="{{ shop.cover.url }}" alt="" loading="lazy" width="400" height="150">{% endif %}
               <span class="shop-emblem">{% include "components/icon.html" with name="bag" %}</span>
               <span class="shop-tile-count">На витрине {{ shop.product_count }}</span>
             </div>
@@ -38,6 +47,12 @@
               <h2>{{ shop.title }}</h2>
               <span class="shop-location">{% include "components/icon.html" with name="pin" %} {% if shop.dormitory.is_active %}{{ shop.dormitory.name }}{% else %}Кампус СВФУ{% endif %}</span>
               {% if shop.description %}<p>{{ shop.description }}</p>{% endif %}
+              <div class="shop-tile-stats">
+                {% include "components/shop_stats.html" with stats=shop %}
+                {% if shop.min_price is not None %}
+                  <span class="shop-tile-price"{% if shop_query %} title="Минимальная цена среди найденных товаров"{% endif %}>{% if shop.min_price == 0 %}Есть бесплатное{% else %}от {{ shop.min_price|floatformat:"-2g" }} ₽{% endif %}</span>
+                {% endif %}
+              </div>
               <div class="shop-tile-footer">
                 <span>{{ shop.owner.get_full_name|default:shop.owner.username }}</span>
                 <span class="shop-tile-arrow">{% include "components/icon.html" with name="arrow" %}</span>

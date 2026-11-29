@@ -1,0 +1,7 @@
+{% if ad.cover %}
+  <dialog class="photo-viewer gallery-viewer" data-photo-viewer aria-label="{% if product_mode %}Фотографии товара{% else %}Фотографии объявления{% endif %}">
+    <header class="gallery-toolbar"><span data-gallery-count aria-live="polite"></span><div class="gallery-actions"><button type="button" data-gallery-zoom aria-pressed="false" aria-label="Увеличить фото">Увеличить +</button><button type="button" data-close-viewer aria-label="Закрыть фотографии">Закрыть ×</button></div></header>
+    <div class="gallery-stage"><button type="button" data-gallery-prev aria-label="Предыдущее фото">←</button><div class="gallery-image-viewport" data-gallery-viewport><img src="{{ ad.cover.url }}" alt="{{ ad.title }}" data-gallery-image draggable="false"></div><button type="button" data-gallery-next aria-label="Следующее фото">→</button></div>
+    <div class="gallery-thumbs" data-gallery-thumbs aria-label="Выбрать фотографию"></div>
+  </dialog>
+{% endif %}

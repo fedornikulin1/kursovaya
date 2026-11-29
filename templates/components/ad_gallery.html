@@ -1,0 +1,49 @@
+<section class="ad-gallery" aria-label="{% if product_mode %}Фотографии товара{% else %}Фотографии объявления{% endif %}">
+  <div class="ad-gallery-top">
+    {% if product_mode %}
+      <a href="{% if seller_shop %}{{ seller_shop.get_absolute_url }}{% else %}{% url 'ads:ad_list' %}?food=1#catalog-results{% endif %}">{% include "components/icon.html" with name="chevron" %} {% if seller_shop %}К витрине{% else %}К продуктам{% endif %}</a>
+    {% else %}
+      <a href="{% url 'ads:ad_list' %}{% if ad.category.name == 'Продукты' %}?food=1{% endif %}">{% include "components/icon.html" with name="chevron" %} К объявлениям</a>
+    {% endif %}
+    <span class="badge">{{ ad.get_kind_display }}</span>
+  </div>
+  <div class="detail-photo">
+    {% if ad.cover %}
+      <img id="main-photo"
+           src="{{ ad.cover.url }}"
+           alt="{{ ad.title }}"
+           width="1000"
+           height="750">
+      <div class="ad-gallery-footer">
+        <span class="ad-photo-count" data-main-photo-count hidden></span>
+        <button class="photo-expand" type="button" data-expand-photo>Рассмотреть фото ↗</button>
+      </div>
+    {% else %}
+      <div class="photo-placeholder{% if ad.category.name == 'Продукты' %} photo-placeholder-food{% endif %}">
+        {% if ad.category.name == 'Продукты' %}{% include "components/icon.html" with name="bag" %}{% else %}{% include "components/icon.html" with name=ad.category.icon %}{% endif %}
+        <span>Фотография не добавлена</span>
+      </div>
+    {% endif %}
+  </div>
+  {% if ad.images.all and ad.image or ad.images.all|length > 1 %}
+    <div class="photo-thumbnails" role="group" aria-label="Выбрать фото">
+      {% if ad.image %}
+        <button type="button"
+                data-photo="{{ ad.image.url }}"
+                aria-label="Показать обложку" aria-pressed="true">
+          <img src="{{ ad.image.url }}" alt="">
+        </button>
+      {% endif %}
+      {% for photo in ad.images.all %}
+        <button type="button"
+                data-photo="{{ photo.image.url }}"
+                aria-label="Показать фотографию {% if ad.image %}{{ forloop.counter|add:1 }}{% else %}{{ forloop.counter }}{% endif %}"
+                aria-pressed="{% if forloop.first and not ad.image %}true{% else %}false{% endif %}">
+          <img src="{{ photo.image.url }}"
+               alt=""
+               loading="lazy">
+        </button>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>

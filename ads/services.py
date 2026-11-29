@@ -9,7 +9,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import Ad, AdImage, Message, Notification, Response, Review, UserProfile
+from .models import Ad, AdImage, FoodShop, FoodShopEngagement, Message, Notification, Response, Review, UserProfile
 from .validators import MAX_IMAGES, validate_image
 
 
@@ -27,6 +27,33 @@ def normalized_image(upload, *, max_size=(2000, 2000)):
         buffer = BytesIO()
         image.save(buffer, format="JPEG", quality=86, optimize=True)
     return ContentFile(buffer.getvalue(), name="photo.jpg")
+
+
+@transaction.atomic
+def save_food_shop(*, owner, changes):
+    changes = dict(changes)
+    has_cover_change = "cover" in changes
+    cover = changes.pop("cover", None)
+    shop, created = FoodShop.objects.select_for_update().get_or_create(owner=owner, defaults=changes)
+    for name, value in changes.items():
+        setattr(shop, name, value)
+    if has_cover_change:
+        previous = shop.cover
+        if previous:
+            transaction.on_commit(lambda: previous.storage.delete(previous.name), robust=True)
+        shop.cover = normalized_image(cover, max_size=(1440, 900)) if cover else ""
+        changes["cover"] = shop.cover
+    if not created or has_cover_change:
+        shop.save(update_fields=changes.keys())
+    return shop
+
+
+def record_food_shop_view(shop, user):
+    engagement, created = FoodShopEngagement.objects.get_or_create(
+        shop=shop, user=user, defaults={"viewed": True},
+    )
+    if not created and not engagement.viewed:
+        FoodShopEngagement.objects.filter(pk=engagement.pk).update(viewed=True)
 
 
 @transaction.atomic

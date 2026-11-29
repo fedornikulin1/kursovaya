@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{% if shop %}Настройки лавки{% else %}Открыть лавку{% endif %} — ДоскаСВФУ{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=1">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=2">{% endblock %}
 {% block content %}
   <div class="shop-page shop-editor">
     <a class="shop-back" href="{% if shop %}{{ shop.get_absolute_url }}{% else %}{% url 'ads:food_shops' %}{% endif %}">{% include "components/icon.html" with name="arrow" %} {% if shop %}К витрине{% else %}Лавки соседей{% endif %}</a>
@@ -9,9 +9,13 @@
       <h1>{% if shop %}Настройки лавки{% else %}Откройте свою лавку{% endif %}</h1>
       <p>Опубликованные предложения из категории «Продукты» автоматически появятся на витрине.</p>
     </header>
-    <form method="post" class="surface form-surface shop-form">
+    <form method="post" enctype="multipart/form-data" class="surface form-surface shop-form">
       {% csrf_token %}
-      {% include "components/fields.html" %}
+      {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        {% if field.name == 'cover' and field.initial %}<img class="shop-edit-cover" src="{{ field.initial.url }}" alt="Текущее фото лавки">{% endif %}
+        {% include "components/field.html" %}
+      {% endfor %}
       <button type="submit" class="btn btn-primary">{% if shop %}Сохранить{% else %}Открыть лавку{% endif %}</button>
     </form>
   </div>

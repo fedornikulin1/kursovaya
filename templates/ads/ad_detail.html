@@ -3,57 +3,13 @@
 {% block body_class %}detail-page{% endblock %}
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'ads/css/ad-detail.css' %}?v=1">
-  <script defer src="{% static 'ads/js/detail.js' %}?v=6"></script>
+  <script defer src="{% static 'ads/js/detail.js' %}?v=7"></script>
 {% endblock %}
 {% block title %}
   {{ ad.title }} — ДоскаСВФУ{% endblock %}
 {% block content %}
   <div class="detail-layout ad-detail-layout">
-    <section class="ad-gallery" aria-label="Фотографии объявления">
-      <div class="ad-gallery-top">
-        <a href="{% url 'ads:ad_list' %}{% if ad.category.name == 'Продукты' %}?food=1{% endif %}">{% include "components/icon.html" with name="chevron" %} К объявлениям</a>
-        <span class="badge">{{ ad.get_kind_display }}</span>
-      </div>
-      <div class="detail-photo">
-        {% if ad.cover %}
-          <img id="main-photo"
-               src="{{ ad.cover.url }}"
-               alt="{{ ad.title }}"
-               width="1000"
-               height="750">
-          <div class="ad-gallery-footer">
-            <span class="ad-photo-count" data-main-photo-count hidden></span>
-            <button class="photo-expand" type="button" data-expand-photo>Рассмотреть фото ↗</button>
-          </div>
-        {% else %}
-          <div class="photo-placeholder{% if ad.category.name == 'Продукты' %} photo-placeholder-food{% endif %}">
-            {% if ad.category.name == 'Продукты' %}{% include "components/icon.html" with name="bag" %}{% else %}{% include "components/icon.html" with name=ad.category.icon %}{% endif %}
-            <span>Фотография не добавлена</span>
-          </div>
-        {% endif %}
-      </div>
-      {% if ad.images.all and ad.image or ad.images.all|length > 1 %}
-        <div class="photo-thumbnails" role="group" aria-label="Выбрать фото">
-          {% if ad.image %}
-            <button type="button"
-                    data-photo="{{ ad.image.url }}"
-                    aria-label="Показать обложку" aria-pressed="true">
-              <img src="{{ ad.image.url }}" alt="">
-            </button>
-          {% endif %}
-          {% for photo in ad.images.all %}
-            <button type="button"
-                    data-photo="{{ photo.image.url }}"
-                    aria-label="Показать фотографию {% if ad.image %}{{ forloop.counter|add:1 }}{% else %}{{ forloop.counter }}{% endif %}"
-                    aria-pressed="{% if forloop.first and not ad.image %}true{% else %}false{% endif %}">
-              <img src="{{ photo.image.url }}"
-                   alt=""
-                   loading="lazy">
-            </button>
-          {% endfor %}
-        </div>
-      {% endif %}
-    </section>
+    {% include "components/ad_gallery.html" %}
     <aside class="detail-sidebar">
       <div class="surface detail-summary">
         <a class="ad-detail-category" href="{% url 'ads:ad_list' %}?{% if ad.category.name == 'Продукты' %}food=1{% else %}category={{ ad.category_id }}{% endif %}">{{ ad.category.name }}</a>
@@ -68,45 +24,7 @@
         {% elif ad.status != "active" %}
           <div class="flash">{{ ad.get_status_display }}</div>
         {% endif %}
-        {% if user.pk == ad.author_id %}
-          <a class="btn btn-primary w-full" href="{% url 'ads:ad_update' ad.pk %}">Редактировать</a>
-          <a class="btn btn-outline w-full" href="{% url 'ads:ad_delete' ad.pk %}">Удалить объявление</a>
-        {% elif can_contact %}
-          {% if existing_conversation %}
-            <a href="{% url 'ads:conversation' existing_conversation.pk %}"
-               class="btn btn-primary w-full">{% include "components/icon.html" with name="chat" %} Продолжить переписку</a>
-          {% else %}
-            <a href="#contact-form"
-               class="btn btn-primary w-full"
-               data-focus-contact>{% include "components/icon.html" with name="chat" %} Написать продавцу</a>
-          {% endif %}
-          {% if seller_profile.show_phone and seller_profile.phone %}
-            <a href="tel:{{ seller_profile.phone }}" class="btn btn-outline w-full">
-            {% include "components/icon.html" with name="phone" %} {{ seller_profile.phone }}</a>
-          {% endif %}
-          {% if seller_profile.telegram %}
-            <a href="https://t.me/{{ seller_profile.telegram }}"
-               rel="noopener noreferrer"
-               target="_blank"
-               class="btn btn-outline w-full">Написать в Telegram ↗</a>
-          {% endif %}
-        {% elif not user.is_authenticated %}
-          <a class="btn btn-primary w-full"
-             href="{% url 'login' %}?next={{ request.path|urlencode }}">Войти и связаться</a>
-        {% endif %}
-        {% if user.is_authenticated %}
-          <form method="post"
-                action="{% url 'ads:toggle_favorite' ad.pk %}"
-                data-favorite>
-            {% csrf_token %}
-            <button type="submit"
-                    class="btn btn-quiet w-full favorite-wide {% if ad.is_favorite %}is-active{% endif %}"
-                    aria-pressed="{% if ad.is_favorite %}true{% else %}false{% endif %}">
-              {% include "components/icon.html" with name="heart" %}
-              <span data-favorite-label>{% if ad.is_favorite %}В избранном{% else %}В избранное{% endif %}</span>
-            </button>
-          </form>
-        {% endif %}
+        {% include "components/ad_contact_actions.html" %}
         <div class="seller-block">
           <a href="{% url 'ads:user_profile' ad.author.username %}"
              class="seller-person">
@@ -129,11 +47,6 @@
             {% endif %}
           </div>
           <p class="seller-extra">На доске с {{ ad.author.date_joined|date:'M Y' }} · <a href="{% url 'ads:user_profile' ad.author.username %}">Объявлений: {{ seller_ads_count }}</a></p>
-          {% if seller_shop %}
-            <a class="btn btn-outline w-full" href="{{ seller_shop.get_absolute_url }}">
-              {% include "components/icon.html" with name="bag" %} Лавка «{{ seller_shop.title }}»
-            </a>
-          {% endif %}
         </div>
         {% if user.is_authenticated and ad.contact_info %}
           <p class="muted contact-text">{{ ad.contact_info }}</p>
@@ -142,36 +55,7 @@
           <a class="listing-report-link" href="{% url 'support:report_listing' ad.pk %}">Пожаловаться на объявление</a>
         {% endif %}
       </div>
-      {% if can_contact and not existing_conversation %}
-        <form class="contact-compose"
-              id="contact-form"
-              action="{% url 'ads:contact_seller' ad.pk %}"
-              method="post">
-          {% csrf_token %}
-          <span class="eyebrow subtle">ДАВАЙТЕ ДОГОВОРИМСЯ</span>
-          <h2>Спросите у продавца</h2>
-          <p>{{ ad.author.first_name|default:ad.author.username }} получит ваше сообщение в личной переписке.</p>
-          <div class="question-chips" role="group" aria-label="Быстрые вопросы">
-            <button type="button"
-                    data-question="Здравствуйте! Объявление ещё актуально?">Ещё актуально?</button>
-            <button type="button"
-                    data-question="Здравствуйте! Когда можно встретиться и посмотреть?">Когда встречаемся?</button>
-            <button type="button"
-                    data-question="Здравствуйте! Подскажите, пожалуйста, подробнее о состоянии.">Какое состояние?</button>
-          </div>
-          <label class="sr-only" for="contact-text">Сообщение продавцу</label>
-          <textarea name="text"
-                    id="contact-text"
-                    rows="3"
-                    maxlength="4000"
-                    required
-                    placeholder="Здравствуйте! Объявление ещё актуально?">{{ message_form.text.value|default_if_none:"" }}</textarea>
-          {% if message_form.errors %}<p class="messenger-error">{{ message_form.text.errors|striptags }}</p>{% endif %}
-          <button class="btn btn-primary w-full"
-                  type="submit">Начать разговор {% include "components/icon.html" with name="send" %}</button>
-          <small>{% include "components/icon.html" with name="lock" %} Личное сообщение · <a href="{% url 'ads:information' 'safety' %}">Кто видит переписку</a></small>
-        </form>
-      {% endif %}
+      {% include "components/ad_contact_form.html" %}
       <div class="surface ad-detail-specs">
         <details class="ad-accordion" open>
           <summary>Описание {% include "components/icon.html" with name="chevron" %}</summary>
@@ -196,13 +80,7 @@
       </div>
     </aside>
   </div>
-  {% if ad.cover %}
-    <dialog class="photo-viewer gallery-viewer" data-photo-viewer aria-label="Фотографии объявления">
-      <header class="gallery-toolbar"><span data-gallery-count aria-live="polite"></span><div class="gallery-actions"><button type="button" data-gallery-zoom aria-pressed="false" aria-label="Увеличить фото">Увеличить +</button><button type="button" data-close-viewer aria-label="Закрыть фотографии">Закрыть ×</button></div></header>
-      <div class="gallery-stage"><button type="button" data-gallery-prev aria-label="Предыдущее фото">←</button><div class="gallery-image-viewport" data-gallery-viewport><img src="{{ ad.cover.url }}" alt="{{ ad.title }}" data-gallery-image draggable="false"></div><button type="button" data-gallery-next aria-label="Следующее фото">→</button></div>
-      <div class="gallery-thumbs" data-gallery-thumbs aria-label="Выбрать фотографию"></div>
-    </dialog>
-  {% endif %}
+  {% include "components/ad_gallery_dialog.html" %}
   {% if recommended_ads %}
     <section class="related-section">
       <div class="section-toolbar">

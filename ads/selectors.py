@@ -1,6 +1,6 @@
 """Reusable database queries; the API and website see the same catalogue."""
 
-from django.db.models import Count, Exists, OuterRef, Q, Subquery, Value, IntegerField
+from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -44,14 +44,27 @@ def food_shop_products(user=None):
     )
 
 
-def public_food_shops():
-    products = food_shop_products().order_by().values("pk")
-    return (
+def public_food_shops(query=""):
+    products = food_shop_products().filter(author_id=OuterRef("owner_id"))
+    product_count = products.order_by().values("author_id").annotate(total=Count("pk")).values("total")
+    shops = (
         FoodShop.objects.filter(is_open=True, moderation_hidden=False)
         .select_related("owner", "dormitory")
-        .annotate(product_count=Count("owner__ads", filter=Q(owner__ads__in=products)))
-        .filter(product_count__gt=0)
+        .filter(Exists(products))
+        .annotate(
+            product_count=Subquery(product_count),
+            viewer_count=Count("engagements", filter=Q(engagements__viewed=True)),
+            like_count=Count("engagements", filter=Q(engagements__liked=True)),
+        )
     )
+    if query:
+        products = products.filter(title__search_lower__contains=query)
+        shops = shops.filter(
+            Q(title__search_lower__contains=query) | Q(description__search_lower__contains=query) | Exists(products)
+        )
+    return shops.annotate(min_price=Subquery(
+        products.filter(price__isnull=False).exclude(kind=Ad.Kind.EXCHANGE).order_by("price", "pk").values("price")[:1],
+    ))
 
 
 def hero_picks(user, limit=6):

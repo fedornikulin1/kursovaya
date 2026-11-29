@@ -18,14 +18,18 @@ User = get_user_model()
 class FoodShopForm(forms.ModelForm):
     class Meta:
         model = FoodShop
-        fields = ["title", "description", "dormitory", "theme", "is_open"]
+        fields = ["title", "description", "dormitory", "theme", "cover", "is_open"]
         widgets = {
             "title": forms.TextInput(attrs={"placeholder": "Например, Чайная на восьмом"}),
             "description": forms.Textarea(attrs={"rows": 3, "placeholder": "Что у вас можно взять?"}),
             "dormitory": forms.Select(attrs={"data-pretty-select": ""}),
             "theme": forms.Select(attrs={"data-pretty-select": ""}),
+            "cover": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
         }
-        help_texts = {"is_open": "На паузе витрина скрыта, а объявления остаются в каталоге."}
+        help_texts = {
+            "cover": "JPEG, PNG или WebP до 5 МБ. Лучше всего подойдёт широкое фото.",
+            "is_open": "На паузе витрина скрыта, а объявления остаются в каталоге.",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -46,6 +50,13 @@ class FoodShopForm(forms.ModelForm):
             for field, errors in exc.error_dict.items():
                 self.add_error(field, errors)
         return data
+
+
+class QuickFoodProductForm(forms.Form):
+    title = forms.CharField(label="Название товара", max_length=200, widget=forms.TextInput(attrs={"placeholder": "Например, шоколад с фундуком, 90 г"}))
+    price = forms.DecimalField(label="Цена, ₽", min_value=0, max_digits=10, decimal_places=2, help_text="Укажите 0, если отдаёте бесплатно.")
+    image = forms.ImageField(label="Фото товара", required=False, validators=[validate_image], widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
+    description = forms.CharField(label="Описание", required=False, max_length=2000, widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Вес, вкус или когда можно забрать"}))
 
 
 class MultipleFileInput(forms.ClearableFileInput):

@@ -1,0 +1,1 @@
+{% if ad.price_type == 'fixed' and ad.kind != 'exchange' %}{{ ad.price|floatformat:"-2g" }} ₽{% else %}{{ ad.price_label }}{% endif %}

@@ -1,10 +1,15 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ shop.title }} — Лавки соседей{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=1">{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'ads/css/food-items.css' %}?v=1">
+{% endblock %}
 {% block content %}
   <div class="shop-page">
     <a class="shop-back" href="{% url 'ads:food_shops' %}">{% include "components/icon.html" with name="arrow" %} Лавки соседей</a>
+    <div class="shop-hero-wrap{% if shop.cover %} has-cover{% endif %}">
+    {% if shop.cover %}<img class="shop-cover" src="{{ shop.cover.url }}" alt="" width="1200" height="320">{% endif %}
     <header class="shop-hero shop-theme-{{ shop.theme }}">
       <div class="shop-hero-main">
         <span class="shop-emblem">{% include "components/icon.html" with name="bag" %}</span>
@@ -12,6 +17,21 @@
           <h1>{{ shop.title }}</h1>
           <span class="shop-location">{% include "components/icon.html" with name="pin" %} {% if shop.dormitory.is_active %}{{ shop.dormitory.name }}{% else %}Кампус СВФУ{% endif %}</span>
           {% if shop.description %}<p class="shop-description">{{ shop.description }}</p>{% endif %}
+          <div class="shop-engagement" id="shop-engagement">
+            {% include "components/shop_stats.html" with stats=shop_stats %}
+            {% if not own_shop and shop.is_public %}
+              {% if user.is_authenticated %}
+                <form method="post" action="{% url 'ads:food_shop_like' shop.pk %}">
+                  {% csrf_token %}
+                  <button class="shop-like{% if user_liked %} is-liked{% endif %}" type="submit" name="action" value="{% if user_liked %}unlike{% else %}like{% endif %}" aria-pressed="{{ user_liked|yesno:'true,false' }}">
+                    {% include "components/icon.html" with name="heart" %} {% if user_liked %}Нравится{% else %}Понравилась лавка?{% endif %}
+                  </button>
+                </form>
+              {% else %}
+                <a class="shop-like" href="{% url 'login' %}?next={{ request.path|urlencode }}%23shop-engagement">{% include "components/icon.html" with name="heart" %} Поставить лайк</a>
+              {% endif %}
+            {% endif %}
+          </div>
         </div>
       </div>
       <div class="shop-hero-side">
@@ -21,7 +41,7 @@
         </a>
         <div class="shop-actions">
           {% if own_shop %}
-            <a class="btn btn-primary" href="{% url 'ads:ad_create' %}?food=1">{% include "components/icon.html" with name="plus" %} Добавить товар</a>
+            <a class="btn btn-primary" href="{% url 'ads:food_shop_add_product' %}">{% include "components/icon.html" with name="plus" %} Добавить товар</a>
             <a class="btn btn-outline" href="{% url 'ads:food_shop_edit' %}">Настроить лавку</a>
           {% else %}
             <a class="btn btn-primary" href="{% url 'ads:profile_message' shop.owner.username %}">{% include "components/icon.html" with name="chat" %} Написать продавцу</a>
@@ -29,14 +49,15 @@
         </div>
       </div>
     </header>
+    </div>
     {% if own_shop and not shop.is_public %}
       <p class="shop-private-note">{% if shop.moderation_hidden %}Модератор скрыл витрину.{% else %}Лавка на паузе. Включить витрину можно в настройках.{% endif %}</p>
     {% endif %}
     <section aria-labelledby="shop-products">
       <h2 class="shop-products-heading" id="shop-products">Товары лавки <span class="result-count">{{ paginator.count }}</span></h2>
       {% if ads %}
-        <div class="listing-grid shop-product-grid">
-          {% for ad in ads %}{% include "components/card.html" %}{% endfor %}
+        <div class="food-item-grid">
+          {% for ad in ads %}{% include "components/food_item_card.html" %}{% endfor %}
         </div>
         {% include "components/pagination.html" %}
       {% else %}

@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import ValidationError
-from django.db.models import Avg, Case, Count, IntegerField, Q, Value, When
+from django.db.models import Avg, Case, Count, IntegerField, OuterRef, Q, Subquery, Value, When
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -25,7 +25,7 @@ from django.contrib.auth.views import LoginView
 from .filters import AdFilter
 from .forms import AdForm, MessageForm, ProfileForm, RegisterForm, ReviewForm, SettingsForm
 from .models import Ad, AdImage, Category, Favorite, Message, Response, Review, SavedSearch
-from .selectors import FOOD_CATEGORY, FOOD_SHOP_KINDS, catalogue, conversations, visible_ads, hero_picks
+from .selectors import FOOD_CATEGORY, FOOD_SHOP_KINDS, catalogue, conversations, food_shop_products, visible_ads, hero_picks
 from .services import (
     create_review,
     direct_pair,
@@ -264,17 +264,27 @@ def restore_saved_search(request):
 @require_safe
 def ad_detail(request, pk):
     ad = get_object_or_404(visible_ads(request.user), pk=pk)
-    return render(request, "ads/ad_detail.html", ad_detail_context(request, ad))
+    return render_ad_detail(request, ad)
+
+
+def render_ad_detail(request, ad, message_form=None, status=200):
+    context = ad_detail_context(request, ad, message_form)
+    template = "ads/food_product.html" if context["product_mode"] else "ads/ad_detail.html"
+    return render(request, template, context, status=status)
 
 
 def ad_detail_context(request, ad, message_form=None):
     seller_profile = profile_for(ad.author)
     seller_shop = None
-    if (
-        ad.category.name == FOOD_CATEGORY and ad.category.is_active
-        and ad.status == Ad.Status.ACTIVE and not ad.moderation_hidden and ad.kind in FOOD_SHOP_KINDS
-    ):
+    product_mode = ad.category.name == FOOD_CATEGORY and ad.kind in FOOD_SHOP_KINDS
+    offers = []
+    if product_mode and ad.category.is_active and ad.status == Ad.Status.ACTIVE:
         seller_shop = getattr(ad.author, "food_shop", None)
+        comparable = food_shop_products().filter(title__search_lower__exact=ad.title, price__isnull=False).exclude(
+            Q(author=ad.author) | Q(kind=Ad.Kind.EXCHANGE),
+        )
+        cheapest = comparable.filter(author_id=OuterRef("author_id")).order_by("price", "pk").values("pk")[:1]
+        offers = comparable.filter(pk=Subquery(cheapest)).select_related("author__food_shop").order_by("price", "pk")[:6]
     rating = ad.author.reviews_received.aggregate(average=Avg("rating"), count=Count("id"))
     existing = None
     if request.user.is_authenticated and request.user.pk != ad.author_id:
@@ -283,6 +293,9 @@ def ad_detail_context(request, ad, message_form=None):
         "ad": ad,
         "seller_profile": seller_profile,
         "seller_shop": seller_shop if seller_shop and seller_shop.is_public else None,
+        "product_mode": product_mode,
+        "food_mode": product_mode,
+        "product_offers": offers,
         "rating": rating,
         "message_form": message_form if message_form is not None else MessageForm(),
         "existing_conversation": existing,
@@ -410,9 +423,7 @@ def contact_seller(request, pk):
         else:
             return redirect("ads:conversation", pk=conversation.pk)
     else:
-        return render(
-            request, "ads/ad_detail.html", ad_detail_context(request, ad, form), status=400
-        )
+        return render_ad_detail(request, ad, form, status=400)
     return redirect(ad)
 
 

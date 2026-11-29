@@ -1,0 +1,30 @@
+{% if can_contact and not existing_conversation %}
+  <form class="contact-compose"
+        id="contact-form"
+        action="{% url 'ads:contact_seller' ad.pk %}"
+        method="post">
+    {% csrf_token %}
+    {% if not product_mode %}<span class="eyebrow subtle">ДАВАЙТЕ ДОГОВОРИМСЯ</span>{% endif %}
+    <h2>Спросите у продавца</h2>
+    <p>{{ ad.author.first_name|default:ad.author.username }} получит ваше сообщение в личной переписке.</p>
+    <div class="question-chips" role="group" aria-label="Быстрые вопросы">
+      <button type="button"
+              data-question="{% if product_mode %}Здравствуйте! Товар ещё есть в наличии?{% else %}Здравствуйте! Объявление ещё актуально?{% endif %}">{% if product_mode %}Есть в наличии?{% else %}Ещё актуально?{% endif %}</button>
+      <button type="button"
+              data-question="Здравствуйте! Когда можно встретиться и посмотреть?">Когда встречаемся?</button>
+      {% if not product_mode %}<button type="button"
+              data-question="Здравствуйте! Подскажите, пожалуйста, подробнее о состоянии.">Какое состояние?</button>{% endif %}
+    </div>
+    <label class="sr-only" for="contact-text">Сообщение продавцу</label>
+    <textarea name="text"
+              id="contact-text"
+              rows="3"
+              maxlength="4000"
+              required
+              placeholder="{% if product_mode %}Здравствуйте! Можно забрать сегодня?{% else %}Здравствуйте! Объявление ещё актуально?{% endif %}">{{ message_form.text.value|default_if_none:"" }}</textarea>
+    {% if message_form.errors %}<p class="messenger-error">{{ message_form.text.errors|striptags }}</p>{% endif %}
+    <button class="btn btn-primary w-full"
+            type="submit">Начать разговор {% include "components/icon.html" with name="send" %}</button>
+    <small>{% include "components/icon.html" with name="lock" %} Личное сообщение · <a href="{% url 'ads:information' 'safety' %}">Кто видит переписку</a></small>
+  </form>
+{% endif %}

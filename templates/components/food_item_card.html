@@ -1,0 +1,35 @@
+<article class="food-item-card">
+  <a class="food-item-photo" href="{{ ad.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    {% if ad.cover %}
+      <img src="{{ ad.cover.url }}" alt="" loading="lazy" decoding="async" width="400" height="320">
+    {% else %}
+      {% include "components/icon.html" with name="basket" %}
+    {% endif %}
+  </a>
+  {% if user.is_authenticated %}
+    <form action="{% url 'ads:toggle_favorite' ad.pk %}" method="post" class="favorite-form" data-favorite>
+      {% csrf_token %}
+      <button class="favorite-button{% if ad.is_favorite %} is-active{% endif %}" type="submit" aria-label="Избранное: {{ ad.title }}" aria-pressed="{{ ad.is_favorite|yesno:'true,false' }}">{% include "components/icon.html" with name="heart" %}</button>
+    </form>
+  {% else %}
+    <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="favorite-button" aria-label="Войти и добавить в избранное">{% include "components/icon.html" with name="heart" %}</a>
+  {% endif %}
+  <div class="food-item-copy">
+    <h3><a href="{{ ad.get_absolute_url }}">{{ ad.title }}</a></h3>
+    {% if not shop %}
+      {% if ad.author.food_shop.is_public %}
+        <a class="food-item-shop" href="{{ ad.author.food_shop.get_absolute_url }}">{{ ad.author.food_shop.title }}</a>
+      {% elif ad.dormitory %}
+        <span class="food-item-location">{{ ad.dormitory.name }}</span>
+      {% else %}
+        <span class="food-item-location">{{ ad.location }}</span>
+      {% endif %}
+    {% elif ad.dormitory and ad.dormitory_id != shop.dormitory_id %}
+      <span class="food-item-location">{{ ad.dormitory.name }}</span>
+    {% endif %}
+    <div class="food-item-footer">
+      <strong>{% include "components/food_price.html" %}</strong>
+      <a href="{{ ad.get_absolute_url }}" aria-label="Открыть товар {{ ad.title }}">{% include "components/icon.html" with name="arrow" %}</a>
+    </div>
+  </div>
+</article>

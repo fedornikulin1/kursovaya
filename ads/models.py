@@ -23,6 +23,10 @@ def profile_image_path(instance, filename):
     return f"profiles/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
 
 
+def shop_image_path(instance, filename):
+    return f"shops/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
+
+
 class UserProfile(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
@@ -94,6 +98,7 @@ class FoodShop(models.Model):
         related_name="food_shops", verbose_name="Общежитие",
     )
     theme = models.CharField("Цвет витрины", max_length=8, choices=Theme.choices, default=Theme.HONEY)
+    cover = models.ImageField("Фото лавки", upload_to=shop_image_path, blank=True, validators=[validate_image])
     is_open = models.BooleanField("Показывать лавку покупателям", default=True)
     moderation_hidden = models.BooleanField("Скрыта модератором", default=False)
 
@@ -110,6 +115,16 @@ class FoodShop(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class FoodShopEngagement(models.Model):
+    shop = models.ForeignKey(FoodShop, on_delete=models.CASCADE, related_name="engagements")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    viewed = models.BooleanField(default=False)
+    liked = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["shop", "user"], name="unique_food_shop_engagement")]
 
 
 class Category(models.Model):
