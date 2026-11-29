@@ -419,7 +419,7 @@ def inbox(request):
     return render(request, template, context)
 
 
-def messenger_context(user, thread=None, form=None):
+def messenger_context(user, thread=None, form=None, selected_meeting=""):
     from campus.views import meeting_context
 
     threads = list(conversations(user, include_direct=True))
@@ -432,10 +432,10 @@ def messenger_context(user, thread=None, form=None):
         "thread_count": len(threads),
         "unread_thread_count": sum(item.unread_count > 0 for item in threads),
         "other_user": thread.other_participant(user) if thread else None,
-        "chat_messages": thread.messages.select_related("sender", "offered_ad") if thread else [],
+        "chat_messages": thread.messages.select_related("offered_ad", "meeting__place") if thread else [],
         "form": form if form is not None else MessageForm(),
         "display_timezone": timezone.get_current_timezone_name(),
-        **(meeting_context(user, thread) if thread and thread.ad_id else {}),
+        **(meeting_context(user, thread, selected=selected_meeting) if thread and thread.ad_id else {}),
     }
 
 
@@ -478,7 +478,7 @@ def conversation(request, pk):
         send_message(conversation=thread, sender=request.user, text=form.cleaned_data["text"])
         return redirect("ads:conversation", pk=thread.pk)
     mark_read(thread, request.user)
-    context = messenger_context(request.user, thread, form)
+    context = messenger_context(request.user, thread, form, selected_meeting=request.GET.get("meeting", ""))
     template = (
         "components/messenger.html"
         if request.headers.get("X-Messenger-Request") == "true"

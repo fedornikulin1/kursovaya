@@ -2432,6 +2432,11 @@ components:
           - $ref: '#/components/schemas/OfferedListing'
           readOnly: true
           nullable: true
+        meeting:
+          allOf:
+          - $ref: '#/components/schemas/MessageMeeting'
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -2445,10 +2450,29 @@ components:
       required:
       - created_at
       - id
+      - meeting
       - offered_ad
       - read_at
       - sender
       - text
+    MessageMeeting:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        place:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Начало встречи
+      required:
+      - id
+      - place
+      - starts_at
     MessageInputRequest:
       type: object
       properties:

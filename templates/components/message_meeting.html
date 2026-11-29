@@ -1,0 +1,10 @@
+<a class="messenger-meeting-link" data-meeting-link="{{ meeting.pk }}"
+   href="?meeting={{ meeting.pk }}#meeting-{{ meeting.pk }}">
+  <span class="messenger-meeting-icon">{% include "components/icon.html" with name="pin" %}</span>
+  <span class="messenger-meeting-info">
+    <strong>Предложение встречи</strong>
+    <time datetime="{{ meeting.starts_at|date:'c' }}" data-meeting-time>{{ meeting.starts_at|date:"d.m.Y, H:i" }} · Якутск</time>
+    <span data-meeting-place>{{ meeting.meeting_place_label }}</span>
+    <span class="messenger-meeting-action">Открыть встречу {% include "components/icon.html" with name="arrow" %}</span>
+  </span>
+</a>

@@ -134,11 +134,17 @@ def offer_request(request, pk):
     return redirect("ads:conversation", pk=thread.pk)
 
 
-def meeting_context(user, thread, form=None):
-    meetings = list(thread.meetings.select_related("place").order_by("-created_at")[:8])
+def meeting_context(user, thread, form=None, selected=""):
+    queryset = thread.meetings.select_related("place").order_by("-created_at", "-pk")
+    meetings = list(queryset[:8])
     active = next(
         (item for item in meetings if item.effective_status in ["proposed", *Meeting.LIVE]), None
     )
+    selected_meeting = next((item for item in meetings if str(item.pk) == selected), None)
+    if selected_meeting is None and selected.isascii() and selected.isdecimal() and len(selected) <= 19:
+        selected_meeting = queryset.filter(pk=int(selected)).first()
+        if selected_meeting is not None:
+            meetings.append(selected_meeting)
     for item in meetings:
         state = item.effective_status
         seller = user.pk == thread.ad.author_id
@@ -157,6 +163,7 @@ def meeting_context(user, thread, form=None):
         "active_meeting": active,
         "meeting_form": form if form is not None else MeetingForm(conversation=thread),
         "meeting_revision": revision,
+        "meeting_expanded": selected_meeting is not None,
     }
 
 
@@ -173,7 +180,7 @@ def meeting_propose(request, pk):
             form.add_error(None, "; ".join(exc.messages))
         else:
             return redirect("ads:conversation", pk=pk)
-    context = meeting_context(request.user, thread, form)
+    context = meeting_context(request.user, thread, form, selected=request.GET.get("meeting", ""))
     if request.method == "GET":
         return JsonResponse(
             {

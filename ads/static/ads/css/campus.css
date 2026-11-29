@@ -541,6 +541,11 @@
   padding: 16px;
   margin: 8px 0 14px;
 }
+.meeting-card:focus,
+.meeting-card:target {
+  outline: 2px solid #d4a640;
+  outline-offset: 2px;
+}
 .meeting-card > strong {
   display: block;
   font-size: 14px;

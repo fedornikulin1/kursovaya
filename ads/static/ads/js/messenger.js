@@ -160,8 +160,27 @@
     row.dataset.day = day;
     const bubble = document.createElement("div");
     bubble.className = "messenger-bubble";
-    const content = document.createElement("p");
-    content.textContent = message.text;
+    const meetingTemplate = shell.querySelector("[data-meeting-link-template]");
+    if (message.meeting && meetingTemplate) {
+      const meeting = message.meeting;
+      const card = meetingTemplate.content.firstElementChild.cloneNode(true);
+      card.dataset.meetingLink = meeting.id;
+      card.href = `?meeting=${meeting.id}#meeting-${meeting.id}`;
+      card.querySelector("[data-meeting-place]").textContent = meeting.place;
+      const meetingTime = card.querySelector("[data-meeting-time]");
+      const start = new Date(meeting.starts_at);
+      const timeZone = shell.dataset.timezone;
+      meetingTime.dateTime = meeting.starts_at;
+      const day = start.toLocaleDateString("ru-RU", { timeZone });
+      const time = start.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone });
+      meetingTime.textContent = `${day}, ${time} · Якутск`;
+      bubble.classList.add("messenger-bubble-meeting");
+      bubble.append(card);
+    } else {
+      const content = document.createElement("p");
+      content.textContent = message.text;
+      bubble.append(content);
+    }
     let offer;
     if (message.offered_ad && /^\/ad\/\d+\/$/.test(message.offered_ad.url)) {
       offer = document.createElement("a");
@@ -183,7 +202,6 @@
       delivery.textContent = message.read_at ? "Прочитано" : "Отправлено";
       meta.append(delivery);
     }
-    bubble.append(content);
     if (offer) bubble.append(offer);
     bubble.append(meta);
     row.append(bubble);

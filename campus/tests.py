@@ -372,3 +372,30 @@ class CampusTests(TestCase):
         self.assertEqual(meeting.meeting_place_label, "У входа в библиотеку")
         self.assertEqual(meeting.ends_at - meeting.starts_at, timedelta(hours=1))
         self.assertEqual(self.act(meeting, self.seller, "confirm").status, Meeting.Status.CONFIRMED)
+
+    def test_meeting_proposal_card_links_to_the_correct_meeting_in_web_and_api(self):
+        meeting = self.proposal(place_note="У входа в библиотеку")
+        proposal = self.thread.messages.get()
+        self.assertEqual(proposal.meeting_id, meeting.pk)
+        self.thread.messages.create(sender=self.buyer, text=proposal.text)
+
+        thread_url = f"/messages/{self.thread.pk}/"
+        selected = {"meeting": meeting.pk}
+        self.client.force_login(self.buyer)
+        response = self.client.get(thread_url, selected)
+        self.assertNotContains(response, "Подтвердить и забронировать")
+
+        self.client.force_login(self.seller)
+        response = self.client.get(thread_url, selected)
+        self.assertContains(response, f'href="?meeting={meeting.pk}#meeting-{meeting.pk}"', count=1)
+        self.assertContains(response, 'class="campus-meeting" open')
+        self.assertContains(response, f'id="meeting-{meeting.pk}"')
+        self.assertContains(response, "Подтвердить и забронировать")
+        self.assertContains(response, f"<p>{proposal.text}</p>", count=1)
+
+        self.api.force_authenticate(self.seller)
+        messages_url = f"/api/v1/conversations/{self.thread.pk}/messages/"
+        data = self.api.get(messages_url, {"after": proposal.pk - 1}).data["results"]
+        self.assertEqual(data[0]["meeting"]["id"], meeting.pk)
+        self.assertEqual(data[0]["meeting"]["place"], "У входа в библиотеку")
+        self.assertIsNone(data[1]["meeting"])

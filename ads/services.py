@@ -159,7 +159,7 @@ def delete_ad(*, ad, user):
 
 
 @transaction.atomic
-def send_message(*, conversation, sender, text, offered_ad=None, wanted_request=None):
+def send_message(*, conversation, sender, text, offered_ad=None, wanted_request=None, meeting=None):
     if sender.pk not in conversation.participant_ids:
         raise PermissionDenied("Этот диалог вам недоступен.")
     text = text.strip()
@@ -172,7 +172,8 @@ def send_message(*, conversation, sender, text, offered_ad=None, wanted_request=
         if offered_ad is None:
             raise ValidationError("Выберите своё опубликованное объявление.")
     message = Message.objects.create(
-        response=conversation, sender=sender, text=text, offered_ad=offered_ad, wanted_request=wanted_request,
+        response=conversation, sender=sender, text=text, offered_ad=offered_ad,
+        wanted_request=wanted_request, meeting=meeting,
     )
     Response.objects.filter(pk=conversation.pk).update(updated_at=timezone.now())
     return message

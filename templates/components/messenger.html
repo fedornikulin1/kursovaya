@@ -74,8 +74,12 @@
           {% endifchanged %}
           <div class="messenger-message {% if message.sender_id == user.pk %}is-own{% endif %}"
                data-message-id="{{ message.pk }}" data-day="{{ message.created_at|date:'Y-m-d' }}">
-            <div class="messenger-bubble">
-              <p>{{ message.text }}</p>
+            <div class="messenger-bubble{% if message.meeting_id %} messenger-bubble-meeting{% endif %}">
+              {% if message.meeting_id %}
+                {% include "components/message_meeting.html" with meeting=message.meeting %}
+              {% else %}
+                <p>{{ message.text }}</p>
+              {% endif %}
               {% if message.offered_ad %}
                 <a class="messenger-offered-listing" href="{{ message.offered_ad.get_absolute_url }}">{{ message.offered_ad.title }} ↗</a>
               {% endif %}
@@ -89,6 +93,9 @@
           </div>
         {% endfor %}
       </div>
+      {% if thread.ad_id %}
+        <template data-meeting-link-template>{% include "components/message_meeting.html" with meeting=None %}</template>
+      {% endif %}
       <button class="new-messages" type="button" data-jump-bottom hidden>Новые сообщения ↓</button>
       <div class="messenger-composer-wrap">
         <p class="messenger-error" data-chat-error role="status">{{ form.text.errors|striptags }}{{ form.non_field_errors|striptags }}</p>

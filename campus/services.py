@@ -86,6 +86,7 @@ def propose_meeting(
     send_message(
         conversation=conversation,
         sender=user,
+        meeting=meeting,
         text=f"Предлагаю встречу: {meeting.meeting_place_label}, {when}. Подтвердите её в карточке встречи. Бронь появится после подтверждения.",
     )
     return meeting

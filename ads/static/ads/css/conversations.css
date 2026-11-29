@@ -378,6 +378,52 @@
 .is-own [data-delivery] {
   color: #6785cd;
 }
+.messenger-message .messenger-bubble-meeting {
+  width: min(100%, 340px);
+  padding: 0;
+  background: #fff5da;
+  border-color: #ebd394;
+}
+.messenger-meeting-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 13px 9px;
+  border-radius: inherit;
+  color: #594315;
+  transition: background-color 160ms ease;
+}
+.messenger-meeting-link:hover { background: #ffebba; color: #3c2a0a; }
+.messenger-meeting-link:focus-visible { outline: 2px solid #936307; outline-offset: 2px; }
+.messenger-meeting-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f9e3a5;
+}
+.messenger-meeting-icon .icon { width: 18px; height: 18px; }
+.messenger-meeting-info { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.messenger-meeting-info strong { font-size: 15px; line-height: 1.25; color: #3c2a0a; }
+.messenger-meeting-info time { font-weight: 600; }
+.messenger-meeting-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  margin-top: 4px;
+  padding: 4px 9px;
+  border: 1px solid #ead08e;
+  border-radius: 7px;
+  background: #fff9e9;
+  font-weight: 700;
+}
+.messenger-meeting-action .icon { width: 15px; height: 15px; flex: none; }
+.messenger-bubble-meeting > small,
+.messenger-bubble-meeting [data-delivery] { color: #735e35; }
+.messenger-bubble-meeting > small { margin: 0; padding: 0 13px 8px; }
 .messenger-composer-wrap {
   background: white;
   border-top: 1px solid var(--line);

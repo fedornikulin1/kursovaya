@@ -304,7 +304,9 @@ class ConversationViewSet(
                 conversation=conversation, sender=request.user, **serializer.validated_data
             )
             return APIResponse(MessageSerializer(message).data, status=201)
-        queryset = conversation.messages.select_related("sender", "offered_ad").order_by("-created_at", "-pk")
+        queryset = conversation.messages.select_related(
+            "sender", "offered_ad", "meeting__place",
+        ).order_by("-created_at", "-pk")
         if "after" in request.query_params:
             try:
                 after = int(request.query_params["after"])

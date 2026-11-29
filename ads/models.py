@@ -419,6 +419,9 @@ class Message(models.Model):
     wanted_request = models.ForeignKey(
         "campus.CampusMessage", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
     )
+    meeting = models.OneToOneField(
+        "campus.Meeting", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     read_at = models.DateTimeField("Прочитано", null=True, blank=True)
 

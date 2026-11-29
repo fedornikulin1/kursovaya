@@ -16,6 +16,58 @@
     const panel = event.target.closest("[data-meeting-panel]");
     if (panel) panel.dataset.dirty = "true";
   });
+  function showMeeting(card) {
+    card.closest("[data-meeting-panel]").open = true;
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "nearest" });
+  }
+  async function loadMeetingPanel(url) {
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok || response.redirected) return null;
+    return response.json();
+  }
+  function replaceMeetingPanel(panel, html) {
+    const next = new DOMParser().parseFromString(html, "text/html").querySelector("[data-meeting-panel]");
+    if (!next) return null;
+    next.open = panel.open;
+    window.destroySiteCalendars?.(panel);
+    panel.replaceWith(next);
+    window.enhanceSiteSelects?.(next);
+    window.enhanceSiteCalendars?.(next);
+    return next;
+  }
+  document.addEventListener("click", async (event) => {
+    const link = event.target.closest("[data-meeting-link]");
+    if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const panel = document.querySelector("[data-meeting-panel]");
+    const target = document.getElementById(`meeting-${link.dataset.meetingLink}`);
+    if (target) {
+      event.preventDefault();
+      showMeeting(target);
+    } else if (panel && !panel.dataset.dirty) {
+      event.preventDefault();
+      const url = new URL(panel.dataset.meetingUrl, location.origin);
+      url.searchParams.set("meeting", link.dataset.meetingLink);
+      try {
+        const data = await loadMeetingPanel(url);
+        if (!link.isConnected) return;
+        const current = document.querySelector("[data-meeting-panel]");
+        if (!current || current.dataset.dirty) return;
+        if (data) replaceMeetingPanel(current, data.html);
+        const target = document.getElementById(`meeting-${link.dataset.meetingLink}`);
+        if (target) {
+          showMeeting(target);
+          return;
+        }
+      } catch {
+        if (!link.isConnected) return;
+      }
+      location.assign(link.href);
+    }
+  });
   document.addEventListener("click", (event) => {
     const panel = document.querySelector("[data-meeting-panel][open]");
     if (!panel) return;
@@ -23,6 +75,7 @@
       panel.open = false;
     } else if (
       !panel.contains(event.target) &&
+      !event.target.closest("[data-meeting-link]") &&
       !event.target.closest(".flatpickr-calendar")
     ) {
       panel.open = false;
@@ -53,28 +106,16 @@
       return;
     polling = true;
     try {
-      const response = await fetch(panel.dataset.meetingUrl, {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-      if (!response.ok || response.redirected) return;
-      const data = await response.json();
+      const data = await loadMeetingPanel(panel.dataset.meetingUrl);
       if (
+        !data ||
         !panel.isConnected ||
         panel.dataset.dirty ||
         panel.contains(document.activeElement) ||
         data.revision === panel.dataset.revision
       )
         return;
-      const parsed = new DOMParser().parseFromString(data.html, "text/html");
-      const next = parsed.querySelector("[data-meeting-panel]");
-      if (next) {
-        next.open = panel.open;
-        window.destroySiteCalendars?.(panel);
-        panel.replaceWith(next);
-        window.enhanceSiteSelects?.(next);
-        window.enhanceSiteCalendars?.(next);
-      }
+      replaceMeetingPanel(panel, data.html);
     } catch {
       /* Keep the last known state during a temporary network failure. */
     } finally {

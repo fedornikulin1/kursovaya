@@ -6,6 +6,7 @@ from rest_framework import serializers
 from ads.forms import RegisterForm
 from ads.models import Ad, AdImage, Category, Message, Response, Review, UserProfile
 from ads.services import create_review, profile_for, save_ad, save_profile, start_conversation
+from campus.models import Meeting
 
 User = get_user_model()
 
@@ -195,13 +196,23 @@ class OfferedListingSerializer(serializers.ModelSerializer):
         fields = ["title", "url"]
 
 
+class MessageMeetingSerializer(serializers.ModelSerializer):
+    place = serializers.CharField(source="meeting_place_label", read_only=True)
+
+    class Meta:
+        model = Meeting
+        fields = ["id", "place", "starts_at"]
+        read_only_fields = fields
+
+
 class MessageSerializer(serializers.ModelSerializer):
     sender = UserSerializer(read_only=True)
     offered_ad = OfferedListingSerializer(read_only=True, allow_null=True)
+    meeting = MessageMeetingSerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = Message
-        fields = ["id", "sender", "text", "offered_ad", "created_at", "read_at"]
+        fields = ["id", "sender", "text", "offered_ad", "meeting", "created_at", "read_at"]
         read_only_fields = fields
 
 
