@@ -72,6 +72,24 @@ class TelegramTests(TestCase):
         self.assertEqual(other.get(reverse("ads:my_ads")).status_code, 200)
         self.assertEqual(int(other.session["_auth_user_id"]), self.student.pk)
 
+    @override_settings(STUDENT_ACCESS_ONLY=False, EMAIL_VERIFICATION_REQUIRED=False)
+    def test_new_telegram_user_can_register_and_return_to_link_the_account(self):
+        connect_url = reverse("ads:telegram_connect")
+        register_url = reverse("ads:register")
+        self.assertEqual(self.verify().json()["url"], connect_url)
+        self.assertContains(self.client.get(connect_url), f'href="{register_url}">Создать аккаунт Доски')
+
+        response = self.client.post(register_url, {
+            "username": "telegram_new", "first_name": "Анна", "email": "telegram-new@example.org",
+            "password1": "New-student-26", "password2": "New-student-26",
+        })
+        self.assertRedirects(response, connect_url)
+        self.assertFalse(TelegramAccount.objects.exists())
+
+        response = self.client.post(connect_url, {"username": "telegram_new", "password": "New-student-26"})
+        self.assertRedirects(response, reverse("ads:ad_list"))
+        self.assertEqual(TelegramAccount.objects.get().user.username, "telegram_new")
+
     def test_invalid_expired_and_ambiguous_proofs_cannot_start_a_session(self):
         proofs = (
             init_data().replace("Student", "Impostor"),
@@ -90,6 +108,7 @@ class TelegramTests(TestCase):
 
     def test_closed_student_access_applies_to_linking_and_later_telegram_sign_in(self):
         self.verify()
+        self.assertNotContains(self.client.get(reverse("ads:telegram_connect")), "Создать аккаунт Доски")
         self.client.post(reverse("ads:telegram_connect"), {"username": "unapproved", "password": "Student-pass-26"})
         self.assertFalse(TelegramAccount.objects.exists())
         self.assertNotIn("_auth_user_id", self.client.session)

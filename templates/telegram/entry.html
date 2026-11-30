@@ -16,16 +16,23 @@
         {% endif %}
         <button class="btn btn-primary w-full" type="submit">Подключить аккаунт</button>
       </form>
-      <p class="field-help">Для входа нужен аккаунт с доступом к площадке. Его можно уточнить у администратора.</p>
+      {% if not user.is_authenticated and not student_access_only %}
+        <a class="telegram-preview-link" href="{% url 'ads:register' %}">Создать аккаунт Доски</a>
+      {% elif not user.is_authenticated %}
+        <p class="field-help">Для входа нужен аккаунт с доступом к площадке. Его можно уточнить у администратора.</p>
+      {% endif %}
     {% elif telegram_enabled %}
-      <p class="muted" data-telegram-status role="status">Подключаем ваш аккаунт…</p>
+      <p class="muted" data-telegram-status role="status">Если вход через Telegram недоступен, можно открыть каталог без входа.</p>
       <form data-telegram-gate="{% url 'ads:telegram_auth' %}">{% csrf_token %}</form>
-      <noscript><p>Для входа через Telegram включите JavaScript.</p></noscript>
+      <button class="btn btn-primary w-full" type="button" data-telegram-retry hidden>Повторить вход</button>
     {% else %}
       <p class="muted">Приложение готовится к запуску. Пока Доской можно пользоваться на сайте.</p>
     {% endif %}
     {% if not connect_account %}
       <a class="btn btn-outline w-full" href="{% url 'ads:ad_list' %}">Открыть каталог</a>
+      {% if telegram_enabled and telegram_bot_username %}
+        <a class="telegram-preview-link" href="https://t.me/{{ telegram_bot_username }}?startapp" data-telegram-link>Открыть в Telegram</a>
+      {% endif %}
     {% endif %}
     {% if telegram_preview_available %}
       <a class="telegram-preview-link" href="{% url 'ads:telegram_preview' %}">Посмотреть интерфейс приложения</a>

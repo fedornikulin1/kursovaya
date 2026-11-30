@@ -3,6 +3,8 @@
 .telegram-entry-mark .icon { width: 28px; height: 28px; }
 .telegram-entry h1 { font-size: 27px; line-height: 1.2; margin-bottom: 14px; }
 .telegram-entry p { margin-bottom: 20px; }
+.telegram-entry [data-telegram-retry] { margin-bottom: 10px; }
+.telegram-entry [data-telegram-retry][hidden] { display: none; }
 .telegram-entry .field-help { margin-block: 16px 0; }
 .telegram-preview-link { display: block; margin-top: 18px; color: var(--blue); font-size: 13px; text-align: center; }
 

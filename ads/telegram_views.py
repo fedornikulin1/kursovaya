@@ -93,7 +93,9 @@ def connect(request):
                 request.session["telegram_link_id"] = account.pk
                 request.session["telegram_miniapp"] = True
                 return redirect(app_destination(identity))
-    return render(request, "telegram/entry.html", {"form": form, "connect_account": True, "error": error})
+    return render(request, "telegram/entry.html", {
+        "form": form, "connect_account": True, "error": error, "student_access_only": settings.STUDENT_ACCESS_ONLY,
+    })
 
 
 @login_required

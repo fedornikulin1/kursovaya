@@ -47,6 +47,12 @@ class CampusLoginView(LoginView):
         return super().get_context_data(student_access_only=settings.STUDENT_ACCESS_ONLY, **kwargs)
 
 
+def registration_sign_in(request):
+    if settings.TELEGRAM_BOT_TOKEN and request.session.get("telegram_pending"):
+        return "ads:telegram_connect"
+    return "login"
+
+
 def register(request):
     if settings.STUDENT_ACCESS_ONLY:
         return redirect("login")
@@ -64,8 +70,8 @@ def register(request):
                 return redirect("ads:confirm_email")
             request.session.pop("pending_confirmation_user", None)
             messages.success(request, "Аккаунт создан. Войдите с вашим логином и паролем.")
-            return redirect("login")
-    return render(request, "registration/register.html", {"form": form})
+            return redirect(registration_sign_in(request))
+    return render(request, "registration/register.html", {"form": form, "sign_in_url": registration_sign_in(request)})
 
 
 @never_cache
@@ -76,7 +82,7 @@ def confirm_registration_email(request):
     if not settings.EMAIL_VERIFICATION_REQUIRED:
         request.session.pop("pending_confirmation_user", None)
         messages.info(request, "Код из письма больше не нужен. Войдите с вашим логином и паролем.")
-        return redirect("login")
+        return redirect(registration_sign_in(request))
     from .email_verification import confirm_email, send_confirmation
     from .models import EmailConfirmation
     user = get_object_or_404(User, pk=request.session.get("pending_confirmation_user"), is_active=False)
@@ -97,7 +103,7 @@ def confirm_registration_email(request):
         if len(code) == 6 and code.isascii() and code.isdigit() and confirm_email(user, code):
             request.session.pop("pending_confirmation_user", None)
             messages.success(request, "Почта подтверждена. Теперь можно войти.")
-            return redirect("login")
+            return redirect(registration_sign_in(request))
         error = "Неверный или просроченный код. Доступно до пяти попыток."
     return render(request, "registration/confirm_email.html", {"email": user.email, "error": error, "mail_is_console": settings.DEBUG and settings.EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend"})
 
