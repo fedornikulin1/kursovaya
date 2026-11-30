@@ -14,16 +14,29 @@
           <stop offset="100%" stop-color="#ffdb70"/>
         </linearGradient>
         <path id="food-ribbon-baseline" d="M0 111C106 99 213 99 320 111S533 135 640 123S853 99 960 111S1173 123 1280 111"/>
-        <g id="food-ribbon-panel">
-          <path fill="url(#food-satin)" d="M0 30C106 18 213 18 320 30S533 54 640 42S853 18 960 30S1173 42 1280 30V146C1173 158 1067 158 960 146S747 146 640 158S427 158 320 146S106 134 0 146Z"/>
-          <path fill="none" stroke="#fff" stroke-opacity=".35" d="M0 35C106 23 213 23 320 35S533 59 640 47S853 23 960 35S1173 47 1280 35"/>
-          <text class="food-ribbon-copy" textLength="1200" lengthAdjust="spacing"><textPath href="#food-ribbon-baseline" startOffset="36">Чипсы ✦ Шоколад ✦ Напитки ✦</textPath></text>
-        </g>
+        <text id="food-ribbon-labels" class="food-ribbon-copy" textLength="1200" lengthAdjust="spacing"><textPath href="#food-ribbon-baseline" startOffset="36">Чипсы ✦ Шоколад ✦ Напитки ✦</textPath></text>
       </defs>
-      <use href="#food-ribbon-panel"/>
-      <use href="#food-ribbon-panel" x="1280"/>
-      <use href="#food-ribbon-panel" x="2560"/>
-      <use href="#food-ribbon-panel" x="3840"/>
+      {# A continuous fill avoids anti-aliased gaps between repetitions. #}
+      <path fill="url(#food-satin)" d="M0 30
+        C106 18 213 18 320 30S533 54 640 42S853 18 960 30S1173 42 1280 30
+        C1386 18 1493 18 1600 30S1813 54 1920 42S2133 18 2240 30S2453 42 2560 30
+        C2666 18 2773 18 2880 30S3093 54 3200 42S3413 18 3520 30S3733 42 3840 30
+        C3946 18 4053 18 4160 30S4373 54 4480 42S4693 18 4800 30S5013 42 5120 30
+        V146
+        C5013 158 4907 158 4800 146S4587 146 4480 158S4267 158 4160 146S3946 134 3840 146
+        C3733 158 3627 158 3520 146S3307 146 3200 158S2987 158 2880 146S2666 134 2560 146
+        C2453 158 2347 158 2240 146S2027 146 1920 158S1707 158 1600 146S1386 134 1280 146
+        C1173 158 1067 158 960 146S747 146 640 158S427 158 320 146S106 134 0 146
+        Z"/>
+      <path fill="none" stroke="#fff" stroke-opacity=".35" d="M0 35
+        C106 23 213 23 320 35S533 59 640 47S853 23 960 35S1173 47 1280 35
+        C1386 23 1493 23 1600 35S1813 59 1920 47S2133 23 2240 35S2453 47 2560 35
+        C2666 23 2773 23 2880 35S3093 59 3200 47S3413 23 3520 35S3733 47 3840 35
+        C3946 23 4053 23 4160 35S4373 59 4480 47S4693 23 4800 35S5013 47 5120 35"/>
+      <use href="#food-ribbon-labels"/>
+      <use href="#food-ribbon-labels" x="1280"/>
+      <use href="#food-ribbon-labels" x="2560"/>
+      <use href="#food-ribbon-labels" x="3840"/>
     </svg>
     <button type="button" class="food-ribbon-interaction" aria-label="Прокрутить ленту" aria-keyshortcuts="ArrowLeft ArrowRight" hidden></button>
   </div>

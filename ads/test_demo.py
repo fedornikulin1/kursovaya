@@ -12,7 +12,8 @@ from django.core.management.base import CommandError
 from django.test import TransactionTestCase, override_settings
 
 from ads.demo_data import LISTINGS, PEOPLE, DEMO_PASSWORD
-from ads.models import Ad, Category, Message, Review
+from ads.models import Ad, Category, FoodShop, FoodShopEngagement, Message, Review
+from ads.selectors import public_food_shops
 
 
 class DemoDatasetTests(TransactionTestCase):
@@ -27,6 +28,32 @@ class DemoDatasetTests(TransactionTestCase):
         with self.assertRaises(CommandError):
             call_command("seed_demo", stdout=StringIO())
         self.assertTrue(get_user_model().objects.filter(username="existing").exists())
+
+    @override_settings(
+        DEBUG=True,
+        STUDENT_ACCESS_ONLY=True,
+        STORAGES={
+            "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+            "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+        },
+    )
+    def test_demo_food_adds_visible_shops_without_changing_existing_data(self):
+        user = get_user_model().objects.create_user("existing")
+        category, _ = Category.objects.get_or_create(name="Продукты")
+        original = Ad.objects.create(
+            title="Мой товар", description="Существующая запись", price=10,
+            category=category, author=user,
+        )
+        for _ in range(2):
+            call_command("seed_demo_food", stdout=StringIO())
+        original.refresh_from_db()
+        self.assertEqual(original.status, Ad.Status.ACTIVE)
+        self.assertEqual(FoodShop.objects.count(), 3)
+        self.assertEqual(FoodShopEngagement.objects.count(), 6)
+        self.assertEqual(Ad.objects.exclude(pk=original.pk).count(), 7)
+        offers = public_food_shops("ШОКОЛАД").order_by("min_price")
+        self.assertEqual([shop.title for shop in offers], ["Сладкая полка", "Холодильник Саши", "Перекус на этаже"])
+        self.assertEqual([shop.like_count for shop in offers], [1, 0, 2])
 
     def test_reset_preserves_admin_backs_up_database_and_creates_consistent_examples(self):
         User = get_user_model()
