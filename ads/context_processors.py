@@ -30,6 +30,8 @@ def navigation(request):
         },
         "telegram_miniapp": bool(request.session.get("telegram_miniapp")),
         "telegram_enabled": bool(settings.TELEGRAM_BOT_TOKEN),
+        "telegram_delivery_enabled": bool(settings.TELEGRAM_DELIVERY_KEY and settings.TELEGRAM_BOT_USERNAME),
+        "telegram_bot_username": settings.TELEGRAM_BOT_USERNAME,
         "telegram_preview_available": settings.DEBUG,
         "unread_messages": unread,
         "unread_board_notifications": unread_updates,

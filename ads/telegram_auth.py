@@ -8,6 +8,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.urls import reverse
 
 from .authentication import may_sign_in
 from .models import TelegramAccount
@@ -15,6 +16,17 @@ from .models import TelegramAccount
 
 AUTH_LIFETIME = 300
 INVALID_DATA = "Не удалось подтвердить вход. Закройте приложение и откройте его из Telegram снова."
+APP_DESTINATIONS = {
+    "home": "ads:ad_list",
+    "settings": "ads:settings",
+    "inbox": "ads:inbox",
+    "notifications": "ads:notifications",
+    "help": "support:help",
+}
+
+
+def app_destination(identity):
+    return reverse(APP_DESTINATIONS.get(identity.get("start_param"), APP_DESTINATIONS["home"]))
 
 
 def validate_init_data(raw):
@@ -40,7 +52,12 @@ def validate_init_data(raw):
             raise ValueError
     except (KeyError, TypeError, ValueError, UnicodeError) as exc:
         raise ValidationError(INVALID_DATA) from exc
-    return {"telegram_id": telegram_id, "auth_date": int(data["auth_date"])}
+    identity = {"telegram_id": telegram_id, "auth_date": int(data["auth_date"])}
+    if user.get("allows_write_to_pm") is True:
+        identity["allows_write"] = True
+    if data.get("start_param") in APP_DESTINATIONS:
+        identity["start_param"] = data["start_param"]
+    return identity
 
 
 @transaction.atomic

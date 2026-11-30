@@ -396,6 +396,14 @@ class TelegramAccount(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="telegram_account")
     telegram_id = models.PositiveBigIntegerField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    bot_can_write = models.BooleanField(default=False)
+    alerts_enabled_at = models.DateTimeField(null=True, blank=True)
+    reminders_enabled_at = models.DateTimeField(null=True, blank=True)
+    alerted_message_id = models.PositiveBigIntegerField(default=0)
+    alerted_notification_id = models.PositiveBigIntegerField(default=0)
+    reminded_at = models.DateTimeField(null=True, blank=True)
+    delivery_checked_at = models.DateTimeField(null=True, blank=True)
+    delivery_lease_until = models.DateTimeField(null=True, blank=True)
 
 
 class Response(models.Model):

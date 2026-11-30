@@ -28,6 +28,30 @@
   app.onEvent("contentSafeAreaChanged", resize);
   app.onEvent("safeAreaChanged", resize);
 
+  document.querySelectorAll("[data-telegram-link]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      if (!app.initData || typeof app.openTelegramLink !== "function") return;
+      event.preventDefault();
+      app.openTelegramLink(link.href);
+    });
+  });
+
+  const subscriptions = document.querySelector("[data-telegram-subscriptions]");
+  if (subscriptions && app.initData && app.isVersionAtLeast("6.9") && typeof app.requestWriteAccess === "function") {
+    subscriptions.addEventListener("submit", (event) => {
+      if (subscriptions.dataset.botCanWrite === "1" || !subscriptions.querySelector('input[type="checkbox"]:checked')) return;
+      event.preventDefault();
+      app.requestWriteAccess((granted) => {
+        if (!granted) {
+          subscriptions.querySelector("[data-telegram-subscription-status]").textContent = "Подписки выключены. Чтобы их включить, разрешите сообщения от бота.";
+          return;
+        }
+        subscriptions.elements.write_granted.value = "1";
+        subscriptions.submit();
+      });
+    });
+  }
+
   const gate = document.querySelector("[data-telegram-gate]");
   if (!gate) return;
   const status = document.querySelector("[data-telegram-status]");
@@ -52,7 +76,8 @@
         status.textContent = result.detail || "Не удалось войти. Откройте приложение ещё раз.";
         return;
       }
-      if (result.url === "/" || result.url === "/telegram/connect/") location.replace(result.url);
+      const destinations = ["/", "/telegram/connect/", "/settings/", "/messages/", "/notifications/", "/help/"];
+      if (destinations.includes(result.url)) location.replace(result.url);
     } catch {
       status.textContent = "Нет соединения с Доской. Закройте приложение и попробуйте ещё раз.";
     }

@@ -94,6 +94,9 @@ SITE_CONTACT_ADDRESS = os.getenv("SITE_CONTACT_ADDRESS", "КФЕН СВФУ, Я�
 SUPPORT_AI_API_KEY = os.getenv("SUPPORT_AI_API_KEY", "")
 SUPPORT_AI_MODEL_URI = os.getenv("SUPPORT_AI_MODEL_URI", "")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "").strip().removeprefix("@")
+TELEGRAM_BOT_WEBHOOK_SECRET = os.getenv("TELEGRAM_BOT_WEBHOOK_SECRET", "").strip()
+TELEGRAM_DELIVERY_KEY = os.getenv("TELEGRAM_DELIVERY_KEY", "").strip()
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "ads.authentication.RegistrationBackend",

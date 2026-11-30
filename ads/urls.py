@@ -1,5 +1,5 @@
 from django.urls import path
-from . import food_views, notification_views, telegram_views, views
+from . import food_views, notification_views, telegram_bot, telegram_views, views
 
 app_name = "ads"
 urlpatterns = [
@@ -13,6 +13,9 @@ urlpatterns = [
     path("telegram/auth/", telegram_views.authenticate, name="telegram_auth"),
     path("telegram/connect/", telegram_views.connect, name="telegram_connect"),
     path("telegram/disconnect/", telegram_views.disconnect, name="telegram_disconnect"),
+    path("telegram/preferences/", telegram_views.preferences, name="telegram_preferences"),
+    path("telegram/bot/", telegram_bot.webhook, name="telegram_bot"),
+    path("telegram/delivery/", telegram_bot.delivery, name="telegram_delivery"),
     path("telegram/preview/", telegram_views.preview, name="telegram_preview"),
     path("telegram/exit/", telegram_views.exit_preview, name="telegram_exit"),
     path("register/", views.register, name="register"),

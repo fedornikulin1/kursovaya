@@ -17,13 +17,15 @@ from .models import Ad, Category, TelegramAccount
 TEST_BOT_TOKEN = "123456789:telegram-tests-only"
 
 
-def init_data(telegram_id=781245, *, age=0, user=None):
+def init_data(telegram_id=781245, *, age=0, user=None, start_param=None):
     fields = {
         "auth_date": str(int(time()) - age),
         "query_id": "telegram-test-query",
         "user": json.dumps(user if user is not None else {"id": telegram_id, "first_name": "Student"}),
         "signature": "test-signature-included-in-hmac",
     }
+    if start_param:
+        fields["start_param"] = start_param
     secret = hmac.digest(b"WebAppData", TEST_BOT_TOKEN.encode(), hashlib.sha256)
     check = "\n".join(f"{key}={value}" for key, value in sorted(fields.items()))
     fields["hash"] = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()

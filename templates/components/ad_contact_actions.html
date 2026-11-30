@@ -12,13 +12,14 @@
   {% endif %}
   {% if seller_profile.show_phone and seller_profile.phone %}
     <a href="tel:{{ seller_profile.phone }}" class="btn btn-outline w-full">
-    {% include "components/icon.html" with name="phone" %} {{ seller_profile.phone }}</a>
+      {% include "components/icon.html" with name="phone" %} {% if telegram_miniapp %}Позвонить{% else %}{{ seller_profile.phone }}{% endif %}
+    </a>
   {% endif %}
   {% if seller_profile.telegram %}
     <a href="https://t.me/{{ seller_profile.telegram }}"
        rel="noopener noreferrer"
        target="_blank"
-       class="btn btn-outline w-full">Написать в Telegram ↗</a>
+       class="btn btn-outline w-full"{% if telegram_miniapp %} data-telegram-link{% endif %}>{% if telegram_miniapp %}Открыть профиль в Telegram{% else %}Написать в Telegram{% endif %} ↗</a>
   {% endif %}
 {% elif not user.is_authenticated %}
   <a class="btn btn-primary w-full"

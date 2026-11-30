@@ -9,8 +9,24 @@
       <section class="surface"><h2>Ваш профиль</h2><p>Имя, институт, группа и информация о себе.</p><a href="{% url 'ads:edit_profile' %}">Редактировать профиль →</a></section>
       {% if user.telegram_account %}
         <section class="surface">
-          <h2>Вход через Telegram</h2>
+          <h2>Telegram</h2>
           <p>Telegram подключён к вашему аккаунту. Объявления, сообщения и избранное общие с сайтом.</p>
+          {% if telegram_delivery_enabled %}
+            {% with account=user.telegram_account %}
+              <form method="post" action="{% url 'ads:telegram_preferences' %}" class="telegram-subscriptions"
+                    data-telegram-subscriptions data-bot-can-write="{{ account.bot_can_write|yesno:'1,0' }}">
+                {% csrf_token %}
+                <input type="hidden" name="write_granted" value="0">
+                <label><input type="checkbox" name="alerts"{% if account.alerts_enabled_at %} checked{% endif %}> Новые сообщения и уведомления</label>
+                <label><input type="checkbox" name="reminders"{% if account.reminders_enabled_at %} checked{% endif %}> Напоминания о новых объявлениях (до одного раза в две недели)</label>
+                <small data-telegram-subscription-status role="status">Отключить обе подписки можно здесь или командой /stop у бота.</small>
+                {% if not account.bot_can_write %}
+                  <a href="https://t.me/{{ telegram_bot_username }}?start=notifications" data-telegram-link>Открыть чат с ботом ↗</a>
+                {% endif %}
+                <button class="btn btn-primary" type="submit">Сохранить подписки</button>
+              </form>
+            {% endwith %}
+          {% endif %}
           <form method="post" action="{% url 'ads:telegram_disconnect' %}">{% csrf_token %}<button class="btn btn-outline" type="submit">Отключить Telegram</button></form>
         </section>
       {% endif %}

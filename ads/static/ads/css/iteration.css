@@ -371,6 +371,11 @@
   font-size: 12px;
   color: #2557e0;
 }
+.telegram-subscriptions { display: grid; gap: 12px; margin-bottom: 18px; }
+.telegram-subscriptions label { display: flex; align-items: start; gap: 8px; }
+.telegram-subscriptions input[type="checkbox"] { flex: 0 0 auto; margin-top: 4px; accent-color: var(--blue); }
+.telegram-subscriptions small { color: #566a85; }
+.telegram-subscriptions .btn { justify-self: start; }
 .password-form {
   max-width: 650px;
 }

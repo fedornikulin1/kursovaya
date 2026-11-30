@@ -38,6 +38,11 @@
             <small>В сообществе с {{ other_user.date_joined|date:"M Y" }}</small>
           </span>
         </a>
+        {% if telegram_miniapp and thread.ad_id and other_user.pk == thread.ad.author_id and other_user.profile.show_phone and other_user.profile.phone %}
+          <a class="conversation-review" href="tel:{{ other_user.profile.phone }}" aria-label="Позвонить автору объявления" title="Позвонить">
+            {% include "components/icon.html" with name="phone" %}
+          </a>
+        {% endif %}
         {% if thread.is_accepted %}
           <a class="conversation-review" href="{% url 'ads:add_review' other_user.username %}">
             {% include "components/icon.html" with name="star" %}<span>Оставить отзыв</span>
