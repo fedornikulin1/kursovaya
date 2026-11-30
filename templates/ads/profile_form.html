@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Редактировать профиль — ДоскаСВФУ{% endblock %}
 {% block extra_head %}
-  <script defer src="{% static 'ads/js/profile-editor.js' %}?v=1"></script>
+  <script defer src="{% static 'ads/js/profile-editor.js' %}?v=2"></script>
 {% endblock %}
 {% block content %}
   <div class="page-intro">
@@ -11,11 +11,12 @@
   </div>
 
   <div class="editor-layout">
-    <form method="post" enctype="multipart/form-data" class="surface form-surface">
+    <form method="post" enctype="multipart/form-data" class="surface form-surface" data-photo-limit-kib="{{ photo_upload_limit_kib }}">
       {% csrf_token %}
       <fieldset class="profile-appearance">
         <legend>Оформление профиля</legend>
-        <p>JPEG, PNG или WebP. До 5 МБ на фото. Для обложки лучше подойдёт широкое фото.</p>
+        <p>JPEG, PNG или WebP. Для обложки лучше подойдёт широкое фото.</p>
+        {% include "components/photo_upload_limit.html" with multiple=True %}
         <div class="profile-image-grid">
           {% include "components/profile_image_field.html" with field=form.avatar is_avatar=True %}
           {% include "components/profile_image_field.html" with field=form.cover is_avatar=False %}

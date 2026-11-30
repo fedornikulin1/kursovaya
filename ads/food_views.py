@@ -104,7 +104,9 @@ def edit_food_shop(request):
             changes.pop("cover", None)
         try:
             return redirect(save_food_shop(owner=request.user, changes=changes))
-        except (OSError, ValueError, ValidationError):
+        except ValidationError as exc:
+            form.add_error("cover", exc)
+        except (OSError, ValueError):
             form.add_error("cover", "Не удалось сохранить фото. Выберите другой файл.")
     return render(request, "ads/food_shop_form.html", {"form": form, "shop": shop, "food_mode": True})
 

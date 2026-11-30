@@ -9,12 +9,13 @@
       <h1>{% if shop %}Настройки лавки{% else %}Откройте свою лавку{% endif %}</h1>
       <p>Опубликованные предложения из категории «Продукты» автоматически появятся на витрине.</p>
     </header>
-    <form method="post" enctype="multipart/form-data" class="surface form-surface shop-form">
+    <form method="post" enctype="multipart/form-data" class="surface form-surface shop-form" data-photo-limit-kib="{{ photo_upload_limit_kib }}">
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       {% for field in form %}
         {% if field.name == 'cover' and field.initial %}<img class="shop-edit-cover" src="{{ field.initial.url }}" alt="Текущее фото лавки">{% endif %}
         {% include "components/field.html" %}
+        {% if field.name == 'cover' %}{% include "components/photo_upload_limit.html" %}{% endif %}
       {% endfor %}
       <button type="submit" class="btn btn-primary">{% if shop %}Сохранить{% else %}Открыть лавку{% endif %}</button>
     </form>

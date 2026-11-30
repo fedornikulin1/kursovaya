@@ -1,11 +1,21 @@
 """Validate decoded images, rather than trusting an extension or Content-Type."""
 
 from PIL import Image, UnidentifiedImageError
+from django.conf import settings
 from django.core.exceptions import ValidationError
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_PIXELS = 24_000_000
 MAX_IMAGES = 8
+
+
+def validate_photo_batch(uploads):
+    limit = settings.PHOTO_UPLOAD_LIMIT_KIB
+    if limit and sum(upload.size for upload in uploads if upload) > limit * 1024:
+        raise ValidationError(
+            f"Размер новых фотографий превышает {limit} КБ за загрузку. Сожмите фото или выберите меньше файлов.",
+            code="photo_upload_too_large",
+        )
 
 
 def validate_image(value):

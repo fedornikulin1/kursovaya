@@ -32,6 +32,7 @@ def navigation(request):
         "telegram_enabled": bool(settings.TELEGRAM_BOT_TOKEN),
         "telegram_delivery_enabled": bool(settings.TELEGRAM_DELIVERY_KEY and settings.TELEGRAM_BOT_USERNAME),
         "telegram_bot_username": settings.TELEGRAM_BOT_USERNAME,
+        "photo_upload_limit_kib": settings.PHOTO_UPLOAD_LIMIT_KIB,
         "telegram_preview_available": settings.DEBUG,
         "unread_messages": unread,
         "unread_board_notifications": unread_updates,

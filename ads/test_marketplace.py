@@ -546,6 +546,22 @@ class MarketplaceTests(TestCase):
         self.assertContains(response, "Продолжить переписку")
         self.assertNotContains(response, 'id="contact-form"')
 
+    @override_settings(PHOTO_UPLOAD_LIMIT_KIB=1)
+    def test_photo_upload_limit_counts_only_new_files_in_the_batch(self):
+        def upload():
+            return SimpleUploadedFile("image.png", self.image_upload().read().ljust(1024, b"\0"), "image/png")
+
+        self.ad.image = upload()
+        save_ad(ad=self.ad, author=self.seller)
+        self.authenticate(self.seller)
+        response = self.api.post(reverse("api-ad-photos", args=[self.ad.pk]), {"images": [upload(), upload()]}, format="multipart")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("превышает 1 КБ", str(response.data))
+        self.assertEqual(self.ad.images.count(), 0)
+        response = self.api.post(reverse("api-ad-photos", args=[self.ad.pk]), {"images": [upload()]}, format="multipart")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.ad.images.count(), 1)
+
     def test_photo_replacement_keeps_limit_and_remaining_order(self):
         from .models import AdImage
         from django.core.exceptions import PermissionDenied

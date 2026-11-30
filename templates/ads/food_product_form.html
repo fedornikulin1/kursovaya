@@ -9,9 +9,10 @@
       <h1>Добавить товар</h1>
       <p>Укажите название и цену. Фото и описание можно добавить при публикации или позже.</p>
     </header>
-    <form method="post" enctype="multipart/form-data" class="surface form-surface shop-form">
+    <form method="post" enctype="multipart/form-data" class="surface form-surface shop-form" data-photo-limit-kib="{{ photo_upload_limit_kib }}">
       {% csrf_token %}
       {% include "components/fields.html" %}
+      {% include "components/photo_upload_limit.html" %}
       <button type="submit" class="btn btn-primary">Опубликовать товар</button>
     </form>
   </div>

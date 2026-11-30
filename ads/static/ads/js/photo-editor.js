@@ -1,5 +1,24 @@
 /* Files belong to the editor, not to a browser-specific writable FileList. */
 (() => {
+  for (const uploadForm of document.querySelectorAll("form[data-photo-limit-kib]")) {
+    const maxBytes = Number(uploadForm.dataset.photoLimitKib) * 1024;
+    if (!maxBytes) continue;
+    const inputs = [...uploadForm.querySelectorAll('input[type="file"]')];
+    const error = uploadForm.querySelector("[data-photo-upload-error]");
+    const checkSize = () => {
+      const bytes = inputs.flatMap((input) => [...input.files]).reduce((sum, file) => sum + file.size, 0);
+      error.hidden = bytes <= maxBytes;
+      return !error.hidden;
+    };
+    uploadForm.addEventListener("change", checkSize);
+    uploadForm.addEventListener("submit", (event) => {
+      if (!checkSize()) return;
+      event.preventDefault();
+      error.scrollIntoView({ block: "nearest" });
+    });
+    window.addEventListener("pageshow", checkSize);
+  }
+
   const editor = document.querySelector("[data-photo-editor]");
   if (!editor) return;
   const form = editor.closest("form");
@@ -20,6 +39,9 @@
   const photoCounter = editor.querySelector("[data-photo-count]");
   const summary = form.querySelector("[data-ad-errors]");
   const maximum = Number(editor.dataset.max);
+  const limitKib = Number(editor.dataset.photoLimitKib);
+  const bytesWith = (target, replacement) => groups.reduce((total, group) =>
+    total + (group === target ? replacement : group.files).reduce((bytes, file) => bytes + file.size, 0), 0);
   let saving = false;
   const count = () =>
     groups.reduce((sum, group) => sum + group.files.length, 0) +
@@ -36,7 +58,9 @@
   };
   const selectionMessage = () => {
     status.dataset.tone = "success";
-    status.textContent = `Выбрано ${count()} из ${maximum} фото${count() === maximum ? ". Для нового фото уберите одно из выбранных." : ". Можно добавить ещё."}`;
+    const size = limitKib ? ` Новые файлы: ${Math.ceil(bytesWith() / 1024)} из ${limitKib} КБ.` : "";
+    const next = count() === maximum ? " Для нового фото уберите одно из выбранных." : " Можно добавить ещё.";
+    status.textContent = `Выбрано ${count()} из ${maximum} фото.${size}${next}`;
   };
   const fileError = (message) => {
     status.dataset.tone = "error";
@@ -113,6 +137,10 @@
       fileError(
         `Можно выбрать до ${maximum} фото всего. Предыдущий выбор сохранён.`,
       );
+      return;
+    }
+    if (limitKib && bytesWith(group, next) > limitKib * 1024) {
+      fileError(`До ${limitKib} КБ на все новые фото за одно сохранение. Сожмите фото или выберите меньше файлов. Предыдущий выбор сохранён.`);
       return;
     }
     const unchanged = group !== cover && next.length === group.files.length;
@@ -274,6 +302,10 @@
         headers: { Accept: "application/json" },
       });
       if (response.redirected) throw new Error("session");
+      if (response.status === 413) {
+        showErrors({ __all__: [{ message: "Загрузка превышает лимит сервера. Сожмите фото или выберите меньше файлов. Введённые данные сохранены на этой странице." }] });
+        return;
+      }
       if (!response.headers.get("content-type")?.includes("application/json"))
         throw new Error("response");
       const data = await response.json();

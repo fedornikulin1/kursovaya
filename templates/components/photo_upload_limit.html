@@ -1,0 +1,10 @@
+<p class="field-help">
+  {% if photo_upload_limit_kib %}
+    До {{ photo_upload_limit_kib }} КБ {% if multiple %}суммарно на новые фото {% endif %}за одно сохранение.
+  {% else %}
+    До 5 МБ на фото.
+  {% endif %}
+</p>
+{% if photo_upload_limit_kib %}
+  <p class="form-errors" data-photo-upload-error role="alert" hidden>Сожмите фото или выберите меньше файлов. Лимит за одно сохранение — {{ photo_upload_limit_kib }} КБ.</p>
+{% endif %}

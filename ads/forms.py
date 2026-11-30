@@ -27,7 +27,7 @@ class FoodShopForm(forms.ModelForm):
             "cover": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
         }
         help_texts = {
-            "cover": "JPEG, PNG или WebP до 5 МБ. Лучше всего подойдёт широкое фото.",
+            "cover": "JPEG, PNG или WebP. Лучше всего подойдёт широкое фото.",
             "is_open": "На паузе витрина скрыта, а объявления остаются в каталоге.",
         }
 

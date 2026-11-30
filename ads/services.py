@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .models import Ad, AdImage, FoodShop, FoodShopEngagement, Message, Notification, Response, Review, UserProfile
-from .validators import MAX_IMAGES, validate_image
+from .validators import MAX_IMAGES, validate_image, validate_photo_batch
 
 
 def profile_for(user):
@@ -34,6 +34,7 @@ def save_food_shop(*, owner, changes):
     changes = dict(changes)
     has_cover_change = "cover" in changes
     cover = changes.pop("cover", None)
+    validate_photo_batch((cover,))
     shop, created = FoodShop.objects.select_for_update().get_or_create(owner=owner, defaults=changes)
     for name, value in changes.items():
         setattr(shop, name, value)
@@ -59,6 +60,10 @@ def record_food_shop_view(shop, user):
 @transaction.atomic
 def save_profile(profile, *, changes, user_changes):
     changes = dict(changes)
+    try:
+        validate_photo_batch((changes.get("avatar"), changes.get("cover")))
+    except ValidationError as exc:
+        raise ValidationError({"__all__": exc.messages}) from exc
     for name, max_size in (("avatar", (640, 640)), ("cover", (1920, 1080))):
         if name in changes and changes[name]:
             try:
@@ -125,9 +130,11 @@ def save_ad(*, ad, author, photos=(), delete_photos=()):
     existing_count = (ad.images.count() if ad.pk else 0) - len(delete_ids)
     if existing_count + bool(ad.image) + len(photos) > MAX_IMAGES:
         raise ValidationError(f"Можно загрузить не больше {MAX_IMAGES} фотографий.")
+    new_cover = ad.image and not ad.image._committed
+    validate_photo_batch([ad.image if new_cover else None, *photos])
     for upload in photos:
         validate_image(upload)
-    if ad.image and not ad.image._committed:
+    if new_cover:
         ad.image = normalized_image(ad.image)
     ad.full_clean()
     ad.save()

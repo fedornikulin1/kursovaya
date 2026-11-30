@@ -1,9 +1,12 @@
-<section class="photo-editor" id="ad-field-photos" data-photo-editor data-max="8">
+<section class="photo-editor" id="ad-field-photos" data-photo-editor data-max="8" data-photo-limit-kib="{{ photo_upload_limit_kib }}">
   <div class="photo-editor-heading micro-photo-heading">
     <div><span class="eyebrow subtle">ПЕРВОЕ ВПЕЧАТЛЕНИЕ</span><h2>Фотографии</h2><span data-photo-count aria-live="polite"></span></div>
     {% include "components/micro_folder.html" with folder_photos=True %}
   </div>
-  <p class="photo-editor-hint">Одна обложка и дополнительные ракурсы. До 8 фото всего · JPEG, PNG, WebP · до 5 МБ.</p>
+  <p class="photo-editor-hint">До 8 фото в объявлении. Форматы JPEG, PNG и WebP.
+    {% if photo_upload_limit_kib %}<strong>До {{ photo_upload_limit_kib }} КБ суммарно на новые фото за одно сохранение.</strong> Остальные фото можно добавить позже через редактирование.
+    {% else %}До 5 МБ на фото.{% endif %}
+  </p>
   <div class="photo-upload-group" data-upload-group="cover">
     <h3>Обложка <small>одно фото</small></h3>
     <label class="photo-dropzone" data-dropzone>

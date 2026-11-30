@@ -29,7 +29,7 @@ for (const field of document.querySelectorAll("[data-profile-image]")) {
   });
   reset.addEventListener("click", () => {
     input.value = "";
-    refresh();
+    input.dispatchEvent(new Event("change", { bubbles: true }));
     input.focus();
   });
   refresh();
