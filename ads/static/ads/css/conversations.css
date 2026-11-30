@@ -987,22 +987,26 @@
   .chat-compose-row button .icon { width: 21px; height: 21px; }
 }
 @media (max-width: 700px) {
-  .messenger .chat-compose-row {
+  :is(.messenger, .campus-chat) .chat-compose-row {
     gap: 4px;
     padding: 0 3px 0 5px;
     border-radius: 12px;
   }
-  .messenger .chat-compose-row textarea {
+  :is(.messenger, .campus-chat) .chat-compose-row textarea {
+    height: 44px;
+    max-height: 150px;
     padding-block: 11px;
     line-height: 22px;
   }
-  .messenger .chat-compose-row textarea::placeholder { font-size: 14px; }
-  .messenger .chat-compose-row button[type="submit"] {
+  :is(.messenger, .campus-chat) .chat-compose-row textarea::placeholder { font-size: 14px; }
+  :is(.messenger, .campus-chat) .chat-compose-row button[type="submit"] {
     position: relative;
     isolation: isolate;
+    border: 0;
     background: transparent;
+    box-shadow: none;
   }
-  .messenger .chat-compose-row button::before {
+  :is(.messenger, .campus-chat) .chat-compose-row button[type="submit"]::before {
     content: "";
     position: absolute;
     z-index: -1;
@@ -1010,7 +1014,7 @@
     border-radius: 9px;
     background: var(--blue);
   }
-  .messenger .chat-compose-row button .icon { width: 18px; height: 18px; }
+  :is(.messenger, .campus-chat) .chat-compose-row button .icon { width: 18px; height: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .messenger *,
