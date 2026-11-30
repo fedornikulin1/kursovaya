@@ -1,0 +1,7 @@
+[Unit]
+Description=Queue DoskaSVFU Telegram delivery on GitHub
+
+[Service]
+Type=oneshot
+LoadCredential=github-dispatch-token:%h/.doskasvfu/shared/github-telegram-token
+ExecStart=/usr/bin/python3 %h/.doskasvfu/telegram/dispatch_telegram_delivery.py
