@@ -41,7 +41,7 @@
     <script defer src="{% static 'ads/vendor/flatpickr/flatpickr.min.js' %}"></script>
     <script defer src="{% static 'ads/vendor/flatpickr/ru.js' %}"></script>
     <script defer src="{% static 'ads/js/calendar.js' %}?v=2"></script>
-    {% if telegram_miniapp %}<link rel="stylesheet" href="{% static 'ads/css/telegram-miniapp.css' %}?v=4">{% endif %}
+    {% if telegram_miniapp %}<link rel="stylesheet" href="{% static 'ads/css/telegram-miniapp.css' %}?v=5">{% endif %}
     {% block extra_head %}{% endblock %}
   </head>
   <body class="{% if telegram_miniapp %}telegram-miniapp {% endif %}{% if reduce_motion %}reduce-motion {% endif %}{% block body_class %}{% endblock %}">
