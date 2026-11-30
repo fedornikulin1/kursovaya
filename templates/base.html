@@ -21,7 +21,7 @@
     <script defer src="{% static 'ads/js/selects.js' %}?v=9"></script>
     <link rel="stylesheet" href="{% static 'ads/css/conversations.css' %}?v=9">
     <script defer src="{% static 'ads/js/messenger.js' %}?v=7"></script>
-    <link rel="stylesheet" href="{% static 'ads/css/iteration.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'ads/css/iteration.css' %}?v=11">
     <script defer src="{% static 'ads/js/photo-editor.js' %}?v=10"></script>
     <script defer src="{% static 'ads/js/interface.js' %}?v=8"></script>
     <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=9">
@@ -127,11 +127,13 @@
       </div>
       <div class="shell campus-footer-bottom">
         <span>© {% now "Y" %} ДоскаСВФУ</span>
-        {% if site_contacts.address or site_contacts.phone or site_contacts.email %}
-          <address class="footer-contacts">
+        {% if site_contacts.address or site_contacts.phone or site_contacts.email or telegram_bot_username %}
+          <address class="footer-contacts" aria-label="Контакты проекта">
+            {% if site_contacts.phone or site_contacts.email %}<strong>Связь с владельцем</strong>{% endif %}
+            {% if site_contacts.phone %}<a href="tel:{{ site_contacts.phone }}" aria-label="Позвонить владельцу">{{ site_contacts.phone_label }}</a>{% endif %}
+            {% if site_contacts.email %}<a href="mailto:{{ site_contacts.email }}" aria-label="Написать владельцу">{{ site_contacts.email }}</a>{% endif %}
             {% if site_contacts.address %}<span>{{ site_contacts.address }}</span>{% endif %}
-            {% if site_contacts.phone %}<a href="tel:{{ site_contacts.phone }}">{{ site_contacts.phone }}</a>{% endif %}
-            {% if site_contacts.email %}<a href="mailto:{{ site_contacts.email }}">{{ site_contacts.email }}</a>{% endif %}
+            {% if telegram_bot_username %}<a href="https://t.me/{{ telegram_bot_username }}">Telegram-бот ↗</a>{% endif %}
           </address>
         {% endif %}
       </div>

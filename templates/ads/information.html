@@ -5,12 +5,13 @@
   <article class="information-page">
     <h1>{{ page.title }}</h1>
     <p class="information-intro">{{ page.intro }}</p>
-    {% if contact_page %}{% if site_contacts.address or site_contacts.phone or site_contacts.email %}
+    {% if contact_page %}{% if site_contacts.address or site_contacts.phone or site_contacts.email or telegram_bot_username %}
       <address class="information-contacts">
         <dl>
-          {% if site_contacts.phone %}<div><dt>Телефон</dt><dd><a href="tel:{{ site_contacts.phone }}">{{ site_contacts.phone }}</a></dd></div>{% endif %}
+          {% if site_contacts.phone %}<div><dt>Телефон</dt><dd><a href="tel:{{ site_contacts.phone }}">{{ site_contacts.phone_label }}</a></dd></div>{% endif %}
           {% if site_contacts.email %}<div><dt>Почта</dt><dd><a href="mailto:{{ site_contacts.email }}">{{ site_contacts.email }}</a></dd></div>{% endif %}
           {% if site_contacts.address %}<div><dt>Адрес</dt><dd>{{ site_contacts.address }}</dd></div>{% endif %}
+          {% if telegram_bot_username %}<div><dt>Telegram</dt><dd><a href="https://t.me/{{ telegram_bot_username }}">@{{ telegram_bot_username }}</a></dd></div>{% endif %}
         </dl>
       </address>
     {% endif %}{% endif %}

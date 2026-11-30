@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Настройки — ДоскаСВФУ{% endblock %}
+{% block extra_head %}<script defer src="{% static 'ads/js/phone-input.js' %}"></script>{% endblock %}
 {% block content %}
   <div class="page-intro"><span class="eyebrow subtle">ПОД ВАШИМ КОНТРОЛЕМ</span><h1>Настройки</h1><p>Контакты, безопасность и комфорт при работе с сайтом.</p></div>
   <div class="settings-layout">

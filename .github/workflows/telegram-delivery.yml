@@ -2,7 +2,7 @@ name: Telegram delivery
 
 on:
   schedule:
-    - cron: '3-58/5 * * * *'
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Deliver opted-in updates
+      - name: Process commands and deliver opted-in updates
         env:
           DOSKA_DELIVERY_URL: https://doska.imi.s-vfu.ru/telegram/delivery/
           DOSKA_DELIVERY_KEY: ${{ secrets.DOSKA_TELEGRAM_DELIVERY_KEY }}

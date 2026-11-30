@@ -1,4 +1,5 @@
 from datetime import timedelta
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -71,6 +72,19 @@ class TelegramDeliveryTests(TestCase):
         self.bot("/stop")
         self.link.refresh_from_db()
         self.assertIsNone(self.link.alerts_enabled_at)
+
+    def test_runner_invite_shares_the_mini_app_and_groups_get_no_reply(self):
+        message = {"chat": {"type": "private", "id": self.link.telegram_id},
+                   "from": {"id": self.link.telegram_id}, "text": "/invite"}
+        response = self.delivery(action="bot-message", message=message)
+        self.assertEqual(response.status_code, 200)
+        button = response.json()["reply"]["reply_markup"]["inline_keyboard"][0][0]
+        self.assertEqual(button["text"], "Пригласить друга")
+        share_link = urlsplit(button["url"])
+        self.assertEqual(share_link.netloc, "t.me")
+        self.assertEqual(parse_qs(share_link.query)["url"], ["https://t.me/test_board_bot?startapp=home"])
+        message["chat"]["type"] = "group"
+        self.assertIsNone(self.delivery(action="bot-message", message=message).json()["reply"])
 
     def test_signed_app_launch_can_open_notification_settings(self):
         signed = init_data(start_param="settings", user={"id": self.link.telegram_id, "allows_write_to_pm": True})

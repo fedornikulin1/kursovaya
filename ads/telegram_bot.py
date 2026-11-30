@@ -2,6 +2,7 @@ import json
 import re
 from datetime import timedelta
 from secrets import compare_digest
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core import signing
@@ -39,6 +40,13 @@ def bot_message(chat_id, text, links):
     }
 
 
+def invite_link():
+    return "https://t.me/share/url?" + urlencode({
+        "url": app_link("home"),
+        "text": "ДоскаСВФУ — объявления и чат кампуса прямо в Telegram.",
+    })
+
+
 def opted_out():
     return {"alerts_enabled_at": None, "reminders_enabled_at": None, "delivery_lease_until": None}
 
@@ -68,26 +76,37 @@ def webhook(request):
         settings.TELEGRAM_BOT_WEBHOOK_SECRET, request.headers.get("X-Telegram-Bot-Api-Secret-Token", ""),
     ):
         return HttpResponse(status=403)
-    message = json_object(request).get("message")
+    reply = message_reply(json_object(request).get("message"))
+    return JsonResponse({"method": "sendMessage", **reply} if reply else {})
+
+
+def message_reply(message):
     if not isinstance(message, dict):
-        return JsonResponse({})
+        return None
     chat, sender = message.get("chat"), message.get("from")
     if not isinstance(chat, dict) or not isinstance(sender, dict):
-        return JsonResponse({})
+        return None
     chat_id = chat.get("id")
     if chat.get("type") != "private" or type(chat_id) is not int or not 0 < chat_id < 2**52 or sender.get("id") != chat_id or sender.get("is_bot"):
-        return JsonResponse({})
+        return None
     accounts = TelegramAccount.objects.filter(telegram_id=chat_id)
     if "write_access_allowed" in message:
         accounts.update(bot_can_write=True)
-        return JsonResponse({})
+        return None
     text = message.get("text")
     command = text.split(maxsplit=1)[0].split("@", 1)[0].lower() if isinstance(text, str) and text.strip() else ""
     if command == "/start":
         accounts.update(bot_can_write=True)
         reply = ("Привет! Это ДоскаСВФУ. Здесь можно найти учебник, продать лишнее или договориться с соседями. "
-                 "Открой Доску и подключи аккаунт сайта. Если хочешь получать сообщения от бота, включи нужные подписки в настройках.")
+                 "Открой Доску, подключи аккаунт сайта или пригласи друга кнопкой ниже.")
         links = [("Открыть Доску", "home"), ("Настроить уведомления", "settings")]
+    elif command == "/invite":
+        reply = "Поделись ДоскаСВФУ с другом. Нажми кнопку и выбери, кому отправить ссылку."
+        links = []
+    elif command == "/catalog":
+        reply, links = "Здесь можно найти предложения соседей по кампусу.", [("Открыть каталог", "home")]
+    elif command == "/messages":
+        reply, links = "Твои разговоры сохраняются в личных сообщениях Доски.", [("Открыть сообщения", "inbox")]
     elif command == "/stop":
         accounts.update(**opted_out())
         reply = "Подписки на сообщения и напоминания отключены. Их можно снова включить в настройках Доски."
@@ -102,9 +121,13 @@ def webhook(request):
         links = [("Открыть каталог", "home")]
     else:
         reply = ("Сообщения другим участникам отправляются в разделе «Сообщения». "
-                 "Если нужна помощь с Доской, открой поддержку. Подписки можно настроить командой /settings, а выключить — /stop.")
+                 "Пригласить друга можно через /invite, открыть каталог — /catalog. "
+                 "Подписки можно настроить через /settings, а выключить — /stop.")
         links = [("Открыть сообщения", "inbox"), ("Поддержка", "help")]
-    return JsonResponse({"method": "sendMessage", **bot_message(chat_id, reply, links)})
+    response = bot_message(chat_id, reply, links)
+    if command in {"/start", "/invite"}:
+        response["reply_markup"]["inline_keyboard"].append([{"text": "Пригласить друга", "url": invite_link()}])
+    return response
 
 
 def summarize(queryset):
@@ -179,6 +202,8 @@ def delivery(request):
     if not bot_enabled() or not secret_matches(expected, request.headers.get("Authorization", "")):
         return HttpResponse(status=403)
     data = json_object(request)
+    if data.get("action") == "bot-message":
+        return JsonResponse({"reply": message_reply(data.get("message"))})
     if data.get("action") == "claim":
         now = timezone.now()
         due = TelegramAccount.objects.filter(bot_can_write=True, user__is_active=True).filter(

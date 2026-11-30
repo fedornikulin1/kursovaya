@@ -437,6 +437,8 @@
   gap: 6px 20px;
   font-style: normal;
 }
+.footer-contacts strong { flex-basis: 100%; color: var(--ink); }
+.footer-contacts a[href^="tel:"] { white-space: nowrap; }
 .footer-contacts a, .information-contacts a {
   color: #31578f;
   overflow-wrap: anywhere;

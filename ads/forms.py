@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from .models import Ad, AdImage, Category, FoodShop, Review, UserProfile
+from .phones import display_phone, normalize_phone
 from .services import save_profile
 from .validators import MAX_IMAGES, validate_image
 
@@ -210,7 +211,26 @@ class AdForm(forms.ModelForm):
         return data
 
 
+class PhoneInput(forms.TextInput):
+    input_type = "tel"
+
+    def __init__(self):
+        super().__init__({"autocomplete": "tel", "data-phone-input": "", "placeholder": "+7 (999) 123-45-67"})
+
+    def format_value(self, value):
+        return display_phone(value) if value else value
+
+
+class PhoneField(forms.CharField):
+    widget = PhoneInput
+
+    def clean(self, value):
+        return normalize_phone(super().clean(value))
+
+
 class SettingsForm(forms.ModelForm):
+    phone = PhoneField(label="Телефон", required=False, max_length=40)
+
     class Meta:
         model = UserProfile
         fields = ["phone", "show_phone", "telegram", "reduce_motion"]
@@ -262,6 +282,7 @@ class ProfileImageInput(forms.ClearableFileInput):
 class ProfileForm(forms.ModelForm):
     first_name = forms.CharField(label="Имя", max_length=150, required=False)
     last_name = forms.CharField(label="Фамилия", max_length=150, required=False)
+    phone = PhoneField(label="Телефон", required=False, max_length=40)
 
     class Meta:
         model = UserProfile

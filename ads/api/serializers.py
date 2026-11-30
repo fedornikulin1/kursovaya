@@ -60,6 +60,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     )
     avatar = serializers.ImageField(required=False, allow_null=True)
     cover = serializers.ImageField(required=False, allow_null=True)
+    phone = serializers.CharField(max_length=40, required=False, allow_blank=True)
 
     class Meta:
         model = UserProfile
@@ -79,6 +80,11 @@ class ProfileSerializer(serializers.ModelSerializer):
             "avatar",
             "cover",
         ]
+
+    def validate_phone(self, value):
+        from ads.phones import normalize_phone
+
+        return normalize_phone(value)
 
     def update(self, instance, validated_data):
         names = {

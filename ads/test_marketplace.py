@@ -117,6 +117,19 @@ class MarketplaceTests(TestCase):
         self.assertEqual(self.client.get(self.ad.get_absolute_url()).status_code, 200)
         self.assertEqual(self.api.get("/api/v1/ads/mine/").data["count"], 1)
 
+    def test_phone_accepts_local_and_international_formats(self):
+        self.authenticate(self.seller)
+        response = self.client.post("/settings/", {"phone": "8 (999) 123-45-67", "show_phone": "on"})
+        self.assertRedirects(response, "/settings/")
+        self.assertEqual(profile_for(self.seller).phone, "+79991234567")
+        self.assertContains(self.client.get("/profile/edit/"), "+7 (999) 123-45-67")
+        response = self.api.patch("/api/v1/me/", {"phone": "+44 20 7946 0958"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(profile_for(self.seller).phone, "+442079460958")
+        response = self.api.patch("/api/v1/me/", {"phone": "phone 12345"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(profile_for(self.seller).phone, "+442079460958")
+
     def test_phone_is_private_and_opt_in(self):
         profile = profile_for(self.seller)
         profile.phone = "+79991234567"

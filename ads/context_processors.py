@@ -2,6 +2,7 @@ from django.db.models import Q
 from django.conf import settings
 from .models import Message
 from .notifications import visible_notifications
+from .phones import display_phone
 from .services import profile_for
 
 
@@ -25,6 +26,7 @@ def navigation(request):
     return {
         "site_contacts": {
             "phone": settings.SITE_CONTACT_PHONE,
+            "phone_label": display_phone(settings.SITE_CONTACT_PHONE),
             "email": settings.SITE_CONTACT_EMAIL,
             "address": settings.SITE_CONTACT_ADDRESS,
         },
