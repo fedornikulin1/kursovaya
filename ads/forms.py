@@ -119,6 +119,18 @@ class RegisterForm(UserCreationForm):
 
 class AdForm(forms.ModelForm):
     STUDY_FIELDS = ("subject", "course", "semester", "exchange_for")
+    progress_steps = (
+        ("Название", ("title",), False),
+        ("Тип объявления", ("kind",), False),
+        ("Категория", ("category",), False),
+        ("Описание", ("description",), False),
+        ("Общежитие", ("dormitory",), True),
+        ("Цена", ("price_type", "price"), False),
+        ("Состояние", ("condition",), False),
+        ("Контакты", ("contact_info",), True),
+        ("Статус", ("status",), False),
+        ("Фотографии", ("photos",), True),
+    )
 
     @property
     def main_fields(self):

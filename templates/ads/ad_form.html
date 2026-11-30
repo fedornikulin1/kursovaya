@@ -3,8 +3,9 @@
 {% block title %}
   {% if ad.pk %}Редактирование{% else %}Новое объявление{% endif %} — ДоскаСВФУ{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'ads/css/ad-editor.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'ads/css/ad-editor.css' %}?v=6">
   <script defer src="{% static 'ads/js/ad-tip.js' %}?v=3"></script>
+  <script defer src="{% static 'ads/js/ad-progress.js' %}?v=1"></script>
 {% endblock %}
 {% block page_widgets %}{% include "components/ad_tip.html" %}{% endblock %}
 {% block content %}
@@ -14,29 +15,28 @@
       <h1>{% if ad.pk %}Редактирование объявления{% else %}Новое объявление{% endif %}</h1>
       <p>Расскажи о вещи, добавь фотографии и договорись о встрече.</p>
     </div>
-    <form method="post"
-          enctype="multipart/form-data"
-          class="surface form-surface">
-      {% csrf_token %}
-      <div class="form-errors upload-form-errors" data-ad-errors role="alert" tabindex="-1" hidden></div>
-      {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-      {% for field in form.main_fields %}
-        {% if field.name != "image" and field.name != "photos" and field.name != "delete_photos" %}
-          <div class="form-field" {% if field.name == "price" %}data-price-field{% endif %}>
+    <div class="ad-editor-layout">
+      {% include "components/ad_progress.html" %}
+      <form method="post" enctype="multipart/form-data" class="surface form-surface" id="listing-form">
+        {% csrf_token %}
+        <div class="form-errors upload-form-errors" data-ad-errors role="alert" tabindex="-1" hidden></div>
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form.main_fields %}
+          <div class="form-field" id="ad-field-{{ field.name }}" {% if field.name == "price" %}data-price-field{% endif %}>
             <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required"> *</span>{% endif %}</label>
             {{ field }}{{ field.errors }}
             {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
           </div>
-        {% endif %}
-      {% endfor %}
-      {% include "components/photo_editor.html" %}
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary ad-save-button" data-ad-save>
-          <span class="ad-save-mark" aria-hidden="true">{% include "components/icon.html" with name="check" %}</span>
-          <span data-ad-save-label>Сохранить объявление</span>
-        </button>
-        <a class="btn btn-quiet" href="{% url 'ads:my_ads' %}">Отмена</a>
-      </div>
-    </form>
+        {% endfor %}
+        {% include "components/photo_editor.html" %}
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary ad-save-button" data-ad-save>
+            <span class="ad-save-mark" aria-hidden="true">{% include "components/icon.html" with name="check" %}</span>
+            <span data-ad-save-label>Сохранить объявление</span>
+          </button>
+          <a class="btn btn-quiet" href="{% url 'ads:my_ads' %}">Отмена</a>
+        </div>
+      </form>
+    </div>
   </div>
 {% endblock %}

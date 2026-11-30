@@ -21,8 +21,8 @@
     <script defer src="{% static 'ads/js/selects.js' %}?v=9"></script>
     <link rel="stylesheet" href="{% static 'ads/css/conversations.css' %}?v=9">
     <script defer src="{% static 'ads/js/messenger.js' %}?v=7"></script>
-    <link rel="stylesheet" href="{% static 'ads/css/iteration.css' %}?v=8">
-    <script defer src="{% static 'ads/js/photo-editor.js' %}?v=8"></script>
+    <link rel="stylesheet" href="{% static 'ads/css/iteration.css' %}?v=9">
+    <script defer src="{% static 'ads/js/photo-editor.js' %}?v=9"></script>
     <script defer src="{% static 'ads/js/interface.js' %}?v=8"></script>
     <link rel="stylesheet" href="{% static 'ads/css/help.css' %}?v=9">
     <script defer src="{% static 'ads/js/help.js' %}?v=5"></script>
@@ -63,7 +63,7 @@
            href="{% url 'ads:ad_list' %}"
            aria-label="ДоскаСВФУ — главная">
           <span class="brand-mark">{% include "components/icon.html" with name="grid" %}</span>
-          <span>доска<span class="brand-sub">СВФУ · свои рядом</span>
+          <span>доска<span class="brand-sub">СВФУ свои рядом</span>
           </span>
         </a>
         {% include "components/header_navigation.html" %}
@@ -92,7 +92,7 @@
                 <a href="{% url 'ads:my_ads' %}">{% include "components/icon.html" with name="document" %} Личный кабинет</a>
                 <a href="{% url 'ads:user_profile' user.username %}">{% include "components/icon.html" with name="user" %} Мой профиль</a>
                 <a href="{% url 'ads:edit_profile' %}">{% include "components/icon.html" with name="pencil" %} Редактировать профиль</a>
-                <a href="{% url 'ads:settings' %}">{% include "components/icon.html" with name="tools" %} Настройки</a>
+                <a href="{% url 'ads:settings' %}">{% include "components/icon.html" with name="wrench" %} Настройки</a>
                 {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% include "components/icon.html" with name="grid" %} Управление</a>{% endif %}
                 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Выйти из аккаунта →</button></form>
               </div>
@@ -125,7 +125,16 @@
         <div><h3>О проекте</h3><a href="{% url 'ads:information' 'about' %}">Как устроена Доска</a><a href="{% url 'ads:information' 'rules' %}">Правила размещения</a><a href="{% url 'ads:information' 'safety' %}">Безопасные встречи</a></div>
         <div><h3>Мы на связи</h3><a href="{% url 'campus:chat' %}">Чат кампуса</a><a href="{% url 'support:help' %}">Центр помощи</a><a href="{% url 'support:create' %}">Задать вопрос</a><a href="{% url 'support:tickets' %}">Мои обращения</a><a href="{% url 'ads:information' 'contacts' %}">Контакты проекта</a>{% if user.is_staff %}<a href="{% url 'admin:index' %}">Управление ↗</a>{% endif %}</div>
       </div>
-      <div class="shell campus-footer-bottom"><span>© {% now "Y" %} Доска · учебный проект</span><span>Самостоятельный проект для университетского сообщества</span><a href="{% url 'ads:information' 'about' %}">О демонстрационной версии ↗</a></div>
+      <div class="shell campus-footer-bottom">
+        <span>© {% now "Y" %} ДоскаСВФУ</span>
+        {% if site_contacts.address or site_contacts.phone or site_contacts.email %}
+          <address class="footer-contacts">
+            {% if site_contacts.address %}<span>{{ site_contacts.address }}</span>{% endif %}
+            {% if site_contacts.phone %}<a href="tel:{{ site_contacts.phone }}">{{ site_contacts.phone }}</a>{% endif %}
+            {% if site_contacts.email %}<a href="mailto:{{ site_contacts.email }}">{{ site_contacts.email }}</a>{% endif %}
+          </address>
+        {% endif %}
+      </div>
     </footer>
     <nav class="mobile-nav" aria-label="Навигация на телефоне">
       <a href="{% url 'ads:ad_list' %}">

@@ -1,3 +1,22 @@
 {% extends "base.html" %}
 {% block title %}{{ page.title }} — ДоскаСВФУ{% endblock %}
-{% block content %}<nav class="breadcrumbs"><a href="{% url 'ads:ad_list' %}">Главная</a><span>/ {{ page.title }}</span></nav><article class="information-page"><span class="eyebrow subtle">ДОСКА · СООБЩЕСТВО КАМПУСА</span><h1>{{ page.title }}</h1><p class="information-intro">{{ page.intro }}</p>{% for title, text in page.sections %}<section><h2>{{ title }}</h2><p>{{ text }}</p></section>{% endfor %}<a href="{% url 'support:help' %}" class="btn btn-primary">Перейти в помощь →</a></article>{% endblock %}
+{% block content %}
+  <nav class="breadcrumbs"><a href="{% url 'ads:ad_list' %}">Главная</a><span>/ {{ page.title }}</span></nav>
+  <article class="information-page">
+    <h1>{{ page.title }}</h1>
+    <p class="information-intro">{{ page.intro }}</p>
+    {% if contact_page %}{% if site_contacts.address or site_contacts.phone or site_contacts.email %}
+      <address class="information-contacts">
+        <dl>
+          {% if site_contacts.phone %}<div><dt>Телефон</dt><dd><a href="tel:{{ site_contacts.phone }}">{{ site_contacts.phone }}</a></dd></div>{% endif %}
+          {% if site_contacts.email %}<div><dt>Почта</dt><dd><a href="mailto:{{ site_contacts.email }}">{{ site_contacts.email }}</a></dd></div>{% endif %}
+          {% if site_contacts.address %}<div><dt>Адрес</dt><dd>{{ site_contacts.address }}</dd></div>{% endif %}
+        </dl>
+      </address>
+    {% endif %}{% endif %}
+    {% for title, text in page.sections %}
+      <section><h2>{{ title }}</h2><p>{{ text }}</p></section>
+    {% endfor %}
+    <a href="{% url 'support:help' %}" class="btn btn-primary">Перейти в помощь →</a>
+  </article>
+{% endblock %}

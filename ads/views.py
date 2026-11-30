@@ -587,7 +587,7 @@ def information(request, page):
         from django.http import Http404
 
         raise Http404
-    return render(request, "ads/information.html", {"page": PAGES[page]})
+    return render(request, "ads/information.html", {"page": PAGES[page], "contact_page": page == "contacts"})
 
 
 def user_profile(request, username):

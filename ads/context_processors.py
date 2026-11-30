@@ -23,6 +23,11 @@ def navigation(request):
             .count()
         )
     return {
+        "site_contacts": {
+            "phone": settings.SITE_CONTACT_PHONE,
+            "email": settings.SITE_CONTACT_EMAIL,
+            "address": settings.SITE_CONTACT_ADDRESS,
+        },
         "telegram_miniapp": bool(request.session.get("telegram_miniapp")),
         "telegram_enabled": bool(settings.TELEGRAM_BOT_TOKEN),
         "telegram_preview_available": settings.DEBUG,

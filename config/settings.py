@@ -88,6 +88,9 @@ if CACHE_URL:
     }
 
 STUDENT_ACCESS_ONLY = os.getenv("STUDENT_ACCESS_ONLY", str(not DEBUG)).lower() == "true"
+SITE_CONTACT_PHONE = os.getenv("SITE_CONTACT_PHONE", "").strip()
+SITE_CONTACT_EMAIL = os.getenv("SITE_CONTACT_EMAIL", "").strip()
+SITE_CONTACT_ADDRESS = os.getenv("SITE_CONTACT_ADDRESS", "КФЕН СВФУ, Якутск").strip()
 SUPPORT_AI_API_KEY = os.getenv("SUPPORT_AI_API_KEY", "")
 SUPPORT_AI_MODEL_URI = os.getenv("SUPPORT_AI_MODEL_URI", "")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()

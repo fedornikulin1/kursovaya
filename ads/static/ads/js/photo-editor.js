@@ -17,6 +17,7 @@
   const coverClear = editor.querySelector('[name="image-clear"]');
   const savedCover = editor.querySelector("[data-saved-cover]");
   const status = editor.querySelector("[data-upload-status]");
+  const photoCounter = editor.querySelector("[data-photo-count]");
   const summary = form.querySelector("[data-ad-errors]");
   const maximum = Number(editor.dataset.max);
   let saving = false;
@@ -27,8 +28,9 @@
     ).length +
     (savedCover && !cover.files.length && !coverClear.checked ? 1 : 0);
   const updateCount = () => {
-    editor.querySelector("[data-photo-count]").textContent =
-      `${count()} / ${maximum}`;
+    const total = count();
+    photoCounter.dataset.photoCount = total;
+    photoCounter.textContent = `${total} / ${maximum}`;
     if (coverClear) coverClear.disabled = saving || cover.files.length > 0;
     savedCover?.classList.toggle("is-replaced", cover.files.length > 0);
   };

@@ -418,12 +418,28 @@
 }
 .campus-footer-bottom {
   display: flex;
+  align-items: baseline;
   gap: 20px;
   justify-content: space-between;
   padding: 22px 0;
   border-top: 1px solid #edf0f7;
-  color: #a0aec2;
-  font-size: 10px;
+  color: #647595;
+  font-size: 12px;
+}
+.footer-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-style: normal;
+}
+.footer-contacts a, .information-contacts a {
+  color: #31578f;
+  overflow-wrap: anywhere;
+}
+.footer-contacts a:hover, .information-contacts a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .information-page {
   max-width: 790px;
@@ -439,13 +455,22 @@
   color: #8292ad;
   margin-bottom: 36px;
 }
-.information-page section {
+.information-page section, .information-contacts {
   background: white;
   border: 1px solid #e4eaf3;
   border-radius: 16px;
   padding: 27px;
   margin: 17px 0;
 }
+.information-contacts { font-style: normal; }
+.information-contacts dl { display: grid; gap: 12px; }
+.information-contacts dl > div {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 10px;
+}
+.information-contacts dt { color: #566a85; }
+.information-contacts dd { margin: 0; }
 .information-page section h2 {
   font-size: 21px;
   margin-bottom: 13px;
@@ -523,7 +548,7 @@
   .information-page h1 {
     font-size: 33px;
   }
-  .information-page section {
+  .information-page section, .information-contacts {
     padding: 23px;
   }
 }

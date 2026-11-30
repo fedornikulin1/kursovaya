@@ -1,6 +1,111 @@
 .ad-editor {
-  max-width: 900px;
+  max-width: 1180px;
   margin-inline: auto;
+}
+
+.ad-progress {
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.ad-progress summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 15px;
+  border-radius: inherit;
+  list-style: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ad-progress summary::-webkit-details-marker { display: none; }
+.ad-progress-count {
+  margin-inline-start: auto;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #eaf0ff;
+  color: #284fac;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ad-progress-chevron { display: grid; color: #526991; }
+.ad-progress-chevron .icon { width: 14px; height: 14px; transition: transform 160ms ease; }
+.ad-progress details[open] .ad-progress-chevron .icon { transform: rotate(90deg); }
+
+.ad-progress-bar {
+  display: block;
+  width: calc(100% - 30px);
+  height: 5px;
+  margin: 0 15px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 99px;
+  background: #eaf0f8;
+}
+.ad-progress-bar::-webkit-progress-bar { background: #eaf0f8; }
+.ad-progress-bar::-webkit-progress-value { border-radius: 99px; background: #26815c; transition: width 200ms ease; }
+.ad-progress-bar::-moz-progress-bar { border-radius: 99px; background: #26815c; }
+
+.ad-progress-steps { list-style: none; margin: 10px 0; padding: 0 8px; }
+.ad-progress-steps a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  color: #506484;
+  font-size: 13px;
+  text-decoration: none;
+}
+.ad-progress-steps a:hover { background: #f1f5fe; color: var(--blue); }
+.ad-progress :is(a, summary):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.ad-progress-steps small { margin-inline-start: auto; color: #64748b; font-size: 11px; }
+.ad-progress-mark {
+  display: grid;
+  flex: 0 0 18px;
+  place-items: center;
+  height: 18px;
+  border: 1px solid #cbd6e7;
+  border-radius: 50%;
+  color: transparent;
+}
+.ad-progress-mark .icon { width: 12px; height: 12px; }
+.ad-progress-steps .is-complete .ad-progress-mark {
+  border-color: #ddf2e6;
+  background: #ddf2e6;
+  color: #246849;
+}
+
+#listing-form [id^="ad-field-"] { scroll-margin-top: 115px; }
+
+@media (min-width: 901px) {
+  .ad-editor-layout:has(.ad-progress:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+    gap: 24px;
+  }
+  #listing-form { grid-area: 1 / 1; min-width: 0; }
+  .ad-progress {
+    grid-area: 1 / 2;
+    position: sticky;
+    top: 115px;
+    max-height: calc(100dvh - 130px);
+    overflow-y: auto;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-progress-chevron .icon, .ad-progress-bar::-webkit-progress-value { transition: none; }
 }
 
 .ad-tip {
