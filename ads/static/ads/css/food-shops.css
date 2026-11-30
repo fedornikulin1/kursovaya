@@ -138,9 +138,27 @@
 .shop-stat { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .shop-stat .icon, .shop-like .icon { width: 16px; height: 16px; }
 .shop-engagement { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 11px; scroll-margin-top: 105px; }
-.shop-like { display: inline-flex; align-items: center; gap: 6px; min-height: 39px; padding: 5px 10px; border: 1px solid #fffc; border-radius: 10px; background: #ffffffe0; color: #55334e; cursor: pointer; font-size: 12px; font-weight: 700; }
-.shop-like:hover, .shop-like.is-liked { color: #9c284d; background: #fff3f6; }
-.shop-like.is-liked .icon { fill: currentColor; }
+.shop-like {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  min-width: 52px;
+  padding: 4px 9px;
+  border: 1px solid #854e642e;
+  border-radius: 9px;
+  background: #ffffffac;
+  color: #664257;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.shop-like:hover, .shop-like[aria-pressed="true"] { color: #9c284d; background: #fff1f4; border-color: #e5b6c4; }
+.shop-like[aria-pressed="true"] .icon { fill: currentColor; }
+.shop-like:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .shop-tile-arrow { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; color: #2557e0; background: #edf2ff; }
 .shop-tile-arrow .icon { width: 15px; height: 15px; }
 
@@ -186,6 +204,6 @@
   .shop-hero-main .shop-emblem { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .food-section-links a, .shop-tile { transition: none; }
+  .food-section-links a, .shop-tile, .shop-like { transition: none; }
   .shop-tile:hover { transform: none; }
 }

@@ -38,7 +38,19 @@
 .food-item-footer .icon { width: 16px; height: 16px; }
 
 .food-product-layout, .food-product-section { width: 100%; max-width: 1080px; margin-inline: auto; }
-.food-product-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: clamp(12px, 2.5vw, 28px); }
+.food-product-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-areas: "gallery info";
+  align-items: start;
+  gap: 12px clamp(12px, 2.5vw, 28px);
+}
+.food-product-layout.has-offers {
+  grid-template-areas: "gallery info" "offers info";
+  grid-template-rows: max-content minmax(0, 1fr);
+}
+.food-product-layout .ad-gallery { grid-area: gallery; }
+.food-product-info { grid-area: info; min-width: 0; }
 .food-product-layout .ad-gallery, .food-product-summary, .food-product-section {
   min-width: 0;
   padding: clamp(14px, 2vw, 25px);
@@ -65,7 +77,7 @@
 .food-product-summary .listing-report-link { display: inline-block; margin-top: 9px; }
 .food-product-info .contact-compose { margin-top: 12px; scroll-margin-top: 110px; }
 .food-product-section { margin-top: 16px; }
-.food-product-offers { margin-top: 12px; }
+.food-product-offers { grid-area: offers; margin-top: 0; }
 .food-product-section h2 { margin: 0 0 9px; font-size: clamp(19px, 2.4vw, 25px); font-weight: 800; }
 .food-product-offers h2 { font-size: clamp(17px, 2vw, 21px); }
 .food-product-section p { overflow-wrap: anywhere; }
@@ -78,7 +90,7 @@
 .food-price-list .icon { width: 17px; height: 17px; color: #456bb7; }
 
 @media (max-width: 700px) {
-  .food-product-layout { grid-template-columns: minmax(0, 1fr); }
+  .food-product-layout { display: flex; flex-direction: column; align-items: stretch; }
   .food-product-page .food-product-layout .detail-photo { height: clamp(210px, 62vw, 340px); }
 }
 @media (max-width: 520px) {

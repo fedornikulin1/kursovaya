@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ shop.title }} — Лавки соседей{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'ads/css/food-shops.css' %}?v=3">
   <link rel="stylesheet" href="{% static 'ads/css/food-items.css' %}?v=1">
 {% endblock %}
 {% block content %}
@@ -18,17 +18,27 @@
           <span class="shop-location">{% include "components/icon.html" with name="pin" %} {% if shop.dormitory.is_active %}{{ shop.dormitory.name }}{% else %}Кампус СВФУ{% endif %}</span>
           {% if shop.description %}<p class="shop-description">{{ shop.description }}</p>{% endif %}
           <div class="shop-engagement" id="shop-engagement">
-            {% include "components/shop_stats.html" with stats=shop_stats %}
-            {% if not own_shop and shop.is_public %}
+            {% if own_shop %}
+              {% include "components/shop_stats.html" with stats=shop_stats %}
+            {% else %}
+              {% include "components/shop_stats.html" with stats=shop_stats hide_likes=True %}
               {% if user.is_authenticated %}
                 <form method="post" action="{% url 'ads:food_shop_like' shop.pk %}">
                   {% csrf_token %}
-                  <button class="shop-like{% if user_liked %} is-liked{% endif %}" type="submit" name="action" value="{% if user_liked %}unlike{% else %}like{% endif %}" aria-pressed="{{ user_liked|yesno:'true,false' }}">
-                    {% include "components/icon.html" with name="heart" %} {% if user_liked %}Нравится{% else %}Понравилась лавка?{% endif %}
+                  <button class="shop-like" type="submit" name="action"
+                          value="{% if user_liked %}unlike{% else %}like{% endif %}"
+                          aria-label="Нравится лавка" aria-pressed="{{ user_liked|yesno:'true,false' }}"
+                          aria-describedby="shop-like-count" title="{% if user_liked %}Убрать лайк{% else %}Поставить лайк{% endif %}">
+                    {% include "components/icon.html" with name="heart" %}
+                    <span id="shop-like-count"><span class="sr-only">Лайков </span>{{ shop_stats.like_count }}</span>
                   </button>
                 </form>
               {% else %}
-                <a class="shop-like" href="{% url 'login' %}?next={{ request.path|urlencode }}%23shop-engagement">{% include "components/icon.html" with name="heart" %} Поставить лайк</a>
+                <a class="shop-like" href="{% url 'login' %}?next={{ request.path|urlencode }}%23shop-engagement"
+                   aria-label="Войти, чтобы поставить лайк лавке" aria-describedby="shop-like-count" title="Войти, чтобы поставить лайк">
+                  {% include "components/icon.html" with name="heart" %}
+                  <span id="shop-like-count"><span class="sr-only">Лайков </span>{{ shop_stats.like_count }}</span>
+                </a>
               {% endif %}
             {% endif %}
           </div>
