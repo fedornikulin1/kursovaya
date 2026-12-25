@@ -18,13 +18,21 @@ from .models import Message, TelegramAccount
 from .notifications import sync_notifications, visible_notifications
 from .selectors import catalogue
 from .telegram_auth import APP_DESTINATIONS
-from .telegram_dialog import handle_dialog
+from .telegram_dialog import MENU_COMMANDS, handle_dialog, main_menu
 
 
 LEASE_TIME = timedelta(minutes=12)
 REMINDER_INTERVAL = timedelta(days=14)
 DELIVERY_SALT = "telegram-delivery"
 BATCH_SIZE = 40
+MENU_GUIDE = (
+    "🔎 Каталог — найти вещи, продукты и услуги рядом.\n\n"
+    "✉️ Сообщения — выбрать диалог, прочитать последнее сообщение и ответить здесь.\n\n"
+    "➕ Разместить — составить объявление с фото и проверить его перед публикацией.\n\n"
+    "🔔 Уведомления — выбрать, о каких событиях писать в Telegram.\n\n"
+    "🤝 Пригласить друга — поделиться ссылкой на Доску.\n\n"
+    "💡 Помощь — посмотреть подсказки и написать в поддержку."
+)
 
 
 def app_link(section):
@@ -100,22 +108,28 @@ def message_reply(message, *, interactive=False):
         return None
     text = message.get("text")
     command = text.split(maxsplit=1)[0].split("@", 1)[0].lower() if isinstance(text, str) and text.strip() else ""
+    if isinstance(text, str):
+        command = MENU_COMMANDS.get(text.strip(), command)
+        if text.strip().casefold() in ("меню", "главное меню", "начать"):
+            command = "/menu"
     if interactive:
         result = handle_dialog(chat_id, message, command)
         if result is not None:
             return result or None
-    if command == "/start":
+    if command in ("/start", "/menu"):
         accounts.update(bot_can_write=True)
-        reply = ("Привет! Это ДоскаСВФУ. Здесь можно найти учебник, продать лишнее или договориться с соседями. "
-                 "Подключи аккаунт сайта, затем выбери /messages для ответа или /sell для публикации.")
-        links = [("Открыть Доску", "home"), ("Настроить уведомления", "settings")]
+        intro = "Привет! Это ДоскаСВФУ." if command == "/start" else "Главное меню"
+        if not accounts.exists():
+            intro += " Сначала нажми «Каталог» и подключи свой аккаунт Доски."
+        return {"chat_id": chat_id, **main_menu(f"{intro}\n\n{MENU_GUIDE}")}
     elif command == "/invite":
         reply = "Поделись ДоскаСВФУ с другом. Нажми кнопку и выбери, кому отправить ссылку."
         links = []
     elif command == "/catalog":
-        reply, links = "Здесь можно найти предложения соседей по кампусу.", [("Открыть каталог", "home")]
+        reply = "Ищи по названию, категории или общежитию. При первом запуске можно создать аккаунт или войти в существующий."
+        links = [("Открыть каталог", "home")]
     elif command in ("/messages", "/sell"):
-        reply = "Открой Доску и подключи аккаунт с доступом к площадке. Затем повтори команду."
+        reply = "Открой Доску и подключи аккаунт с доступом к площадке. Затем вернись в чат и нажми кнопку ещё раз."
         links = [("Открыть Доску", "home")]
     elif command == "/stop":
         accounts.update(**opted_out())
@@ -129,13 +143,14 @@ def message_reply(message, *, interactive=False):
         reply = ("Открой объявление или диалог по нему и нажми «Позвонить», если автор разрешил звонки. "
                  "Если автор указал Telegram, открой его профиль и нажми значок звонка в Telegram.")
         links = [("Открыть каталог", "home")]
+    elif command == "/help":
+        reply = (MENU_GUIDE + "\n\nЧтобы прервать действие, нажми «Отмена». Если кнопки скрылись, напиши «Меню». "
+                 "Для звонка открой объявление и нажми «Позвонить», если продавец разрешил звонки.")
+        links = [("Написать в поддержку", "help"), ("Открыть Доску", "home")]
     else:
-        reply = ("Ответить в диалоге — /messages. Разместить объявление — /sell. Отменить действие — /cancel. "
-                 "Пригласить друга можно через /invite, открыть каталог — /catalog. "
-                 "Подписки можно настроить через /settings, а выключить — /stop.")
-        links = [("Открыть сообщения", "inbox"), ("Поддержка", "help")]
+        return {"chat_id": chat_id, **main_menu("Выбери действие на клавиатуре под сообщением.\n\n" + MENU_GUIDE)}
     response = bot_message(chat_id, reply, links)
-    if command in {"/start", "/invite"}:
+    if command == "/invite":
         response["reply_markup"]["inline_keyboard"].append([{"text": "Пригласить друга", "url": invite_link()}])
     return response
 
@@ -164,8 +179,8 @@ def alert_plan(account):
     updates = {}
     if message_count:
         text.append(f"Новых личных сообщений: {message_count}.")
-        text.append("Чтобы ответить здесь, нажми /messages.")
-        links.append(("Сообщения", "inbox"))
+        text.append("Чтобы ответить здесь, нажми «Сообщения» на клавиатуре бота.")
+        links.append(("Открыть переписки в приложении", "inbox"))
         updates["alerted_message_id"] = message_id
     if notification_count:
         text.append(f"Новых уведомлений: {notification_count}.")

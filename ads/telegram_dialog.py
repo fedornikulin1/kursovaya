@@ -15,17 +15,35 @@ from .selectors import conversations
 from .services import save_ad, send_message
 
 
+MENU = (
+    (("🔎 Каталог", "/catalog"), ("✉️ Сообщения", "/messages")),
+    (("➕ Разместить", "/sell"), ("🔔 Уведомления", "/settings")),
+    (("🤝 Пригласить друга", "/invite"), ("💡 Помощь", "/help")),
+)
+MENU_COMMANDS = {label: command for row in MENU for label, command in row}
+
+
+def main_menu(text):
+    return {"text": text, "reply_markup": {
+        "keyboard": [[{"text": label} for label, _ in row] for row in MENU],
+        "resize_keyboard": True,
+        "is_persistent": True,
+        "input_field_placeholder": "Выбери действие ниже",
+    }}
+
+
 def prompt(text, choices=()):
     rows = [[{"text": item} for item in choices[i:i + 2]] for i in range(0, len(choices), 2)]
     rows.append([{"text": "Отмена"}])
     return {"text": text, "reply_markup": {
         "keyboard": rows, "resize_keyboard": True, "one_time_keyboard": True,
+        "input_field_placeholder": "Выбери вариант" if choices else "Введи ответ или нажми «Отмена»",
     }}
 
 
 def finish(account, text):
     account.bot_state = {}
-    return {"text": text, "reply_markup": {"remove_keyboard": True}}
+    return main_menu(text)
 
 
 def thread_for(user, pk):
@@ -44,7 +62,7 @@ def inbox(account, text):
         threads = list(conversations(user, include_direct=True).order_by("-updated_at", "-pk")[:10])
         labels = {thread_label(thread, user): thread for thread in threads}
         if not labels:
-            return finish(account, "Диалогов пока нет. Начни переписку на Доске через /catalog.")
+            return finish(account, "Диалогов пока нет. Открой «Каталог», выбери объявление и нажми «Написать продавцу».")
         thread = labels.get(text)
         if not thread:
             return prompt("Выбери диалог из последних десяти. Последнее сообщение появится в этом чате Telegram.", list(labels))
@@ -66,7 +84,7 @@ def inbox(account, text):
         if take_request_slot("direct-message", user.pk, 30, 60):
             return prompt("Слишком много сообщений. Повтори через минуту.", ["Отправить"])
         send_message(conversation=thread, sender=user, text=state["text"])
-        return finish(account, "Ответ отправлен на Доску. Другие диалоги — /messages.")
+        return finish(account, "Ответ отправлен на Доску. Чтобы продолжить переписку, нажми «Сообщения».")
     return prompt(f"Кому: {thread_label(thread, user)}\n\n{state['text'][:3600]}\n\nОтправить ответ?", ["Отправить", "Изменить"])
 
 
@@ -154,7 +172,7 @@ def listing(account, text, message):
         form = AdForm(data, files, instance=Ad(author=account.user))
         if not form.is_valid():
             errors = " ".join(str(error) for group in form.errors.values() for error in group)
-            return finish(account, f"Объявление не опубликовано. {errors[:700]}\nНачни заново — /sell.")
+            return finish(account, f"Объявление не опубликовано. {errors[:700]}\nЧтобы начать заново, нажми «Разместить».")
         if take_request_slot("new-ad", account.user_id, 8, 3600):
             return prompt("Достигнут лимит публикаций. Попробуй позже.", ["Опубликовать"])
         ad = save_ad(ad=form.save(commit=False), author=account.user)
@@ -180,19 +198,23 @@ def handle_dialog(chat_id, message, command):
     text = (message.get("text") or "").strip()
     state = account.bot_state
     now = int(timezone.now().timestamp())
-    if state and state["expires"] < now:
+    expired = state and state["expires"] < now
+    if expired:
         state = account.bot_state = {}
     if command == "/messages":
         account.bot_state = {"step": "threads"}
         reply = inbox(account, "")
     elif command == "/sell":
         account.bot_state = {"step": "title", "ad": {"status": "active"}}
-        reply = prompt("Как назовём объявление? Например, «Учебник по физике».")
+        reply = prompt("Как назовём объявление? Например, «Учебник по физике».\n\n"
+                       "Дальше выберем категорию, добавим описание и фото. В конце ты проверишь объявление и подтвердишь публикацию.")
     elif command == "/cancel" or text == "Отмена":
         reply = finish(account, "Действие отменено.")
     elif command.startswith("/"):
         account.bot_state = {}
         reply = None
+    elif expired:
+        reply = finish(account, "Прошло больше 30 минут. Выбери действие заново.")
     elif not state:
         reply = None
     else:
@@ -202,7 +224,7 @@ def handle_dialog(chat_id, message, command):
             else:
                 reply = inbox(account, text)
         except ValidationError as error:
-            reply = finish(account, " ".join(error.messages)[:700] + " Начни заново через /sell или /messages.")
+            reply = finish(account, " ".join(error.messages)[:700] + " Выбери действие заново.")
     if reply and "download_photo" in reply:
         return reply
     if account.bot_state:

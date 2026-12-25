@@ -52,7 +52,8 @@ class TelegramDeliveryTests(TestCase):
         response = self.bot("/start settings").json()
         self.assertEqual(response["method"], "sendMessage")
         self.assertIn("Привет", response["text"])
-        self.assertIn("startapp=settings", str(response["reply_markup"]))
+        self.assertTrue(response["reply_markup"]["is_persistent"])
+        self.assertIn("🔔 Уведомления", str(response["reply_markup"]))
         self.link.refresh_from_db()
         self.assertTrue(self.link.bot_can_write)
         self.assertIsNone(self.link.alerts_enabled_at)
@@ -150,13 +151,30 @@ class TelegramDeliveryTests(TestCase):
 
     def test_reply_requires_confirmation_and_duplicate_cannot_send_again(self):
         Message.objects.create(response=self.thread, sender=self.peer, text="Есть в наличии?")
-        choice = self.interact("/messages")["reply_markup"]["keyboard"][0][0]["text"]
+        choice = self.interact("✉️ Сообщения")["reply_markup"]["keyboard"][0][0]["text"]
         self.assertIn("Есть в наличии?", self.interact(choice)["text"])
         self.assertIn("Отправить ответ?", self.interact("Да, можно забрать")["text"])
         self.assertFalse(Message.objects.filter(sender=self.user).exists())
-        self.assertIn("отправлен", self.interact("Отправить")["text"])
+        sent = self.interact("Отправить")
+        self.assertIn("отправлен", sent["text"])
+        self.assertTrue(sent["reply_markup"]["is_persistent"])
         self.assertIsNone(self.interact("Отправить", message_id=self.number))
         self.assertEqual(Message.objects.get(sender=self.user).text, "Да, можно забрать")
+
+    def test_main_keyboard_and_navigation_without_slash_commands(self):
+        menu = self.interact("Меню")
+        labels = [button["text"] for row in menu["reply_markup"]["keyboard"] for button in row]
+        self.assertEqual(len(labels), 6)
+        for label in labels:
+            self.assertIn(label, menu["text"])
+        for label, target in (
+            ("🔎 Каталог", "startapp=home"), ("🔔 Уведомления", "startapp=settings"),
+            ("🤝 Пригласить друга", "t.me/share/url"), ("💡 Помощь", "startapp=help"),
+        ):
+            self.assertIn(target, str(self.interact(label)["reply_markup"]))
+        self.assertIn("назовём", self.interact("➕ Разместить")["text"])
+        self.assertEqual(self.interact("Отмена")["reply_markup"], menu["reply_markup"])
+        self.assertFalse(Ad.objects.exists())
 
     def test_create_with_photo_and_retry(self):
         import base64
