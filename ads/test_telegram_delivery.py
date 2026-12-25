@@ -135,3 +135,57 @@ class TelegramDeliveryTests(TestCase):
         self.assertIn("появились новые объявления", plan["message"]["text"])
         self.delivery(action="ack", receipt=plan["receipt"], status="sent")
         self.assertEqual(self.claim(), [])
+
+    def interact(self, text="", **fields):
+        self.number = getattr(self, "number", 0) + 1
+        message = {
+            "chat": {"id": self.link.telegram_id, "type": "private"},
+            "from": {"id": self.link.telegram_id},
+            "message_id": self.number, "text": text, **fields,
+        }
+        response = self.request_json("ads:telegram_bot", {"message": message}, **{
+            "X-Telegram-Bot-Api-Secret-Token": "webhook-demo", "X-Doska-Worker": "1",
+        })
+        return response.json()["reply"]
+
+    def test_reply_requires_confirmation_and_duplicate_cannot_send_again(self):
+        Message.objects.create(response=self.thread, sender=self.peer, text="Есть в наличии?")
+        choice = self.interact("/messages")["reply_markup"]["keyboard"][0][0]["text"]
+        self.assertIn("Есть в наличии?", self.interact(choice)["text"])
+        self.assertIn("Отправить ответ?", self.interact("Да, можно забрать")["text"])
+        self.assertFalse(Message.objects.filter(sender=self.user).exists())
+        self.assertIn("отправлен", self.interact("Отправить")["text"])
+        self.assertIsNone(self.interact("Отправить", message_id=self.number))
+        self.assertEqual(Message.objects.get(sender=self.user).text, "Да, можно забрать")
+
+    def test_create_with_photo_and_retry(self):
+        import base64
+        from io import BytesIO
+        from PIL import Image
+
+        Category.objects.create(name="Учебники")
+        for text in ("/sell", "Физика", "Продам", "Учебники", "Для первого курса", "Б/у", "199,50"):
+            self.interact(text)
+        self.assertIn("Физика", self.interact(photo=[{"file_id": "photo-1", "file_size": 800}])["text"])
+        self.assertEqual(self.interact("Опубликовать"), {"download_photo": "photo-1"})
+        self.assertFalse(Ad.objects.exists())
+        buf = BytesIO()
+        Image.new("RGB", (10, 10)).save(buf, "JPEG")
+        result = self.interact("Опубликовать", message_id=self.number, image_data=base64.b64encode(buf.getvalue()).decode())
+        self.assertIn("Опубликовано", result["text"])
+        self.assertIsNone(self.interact("Опубликовать", message_id=self.number - 1))
+        ad = Ad.objects.get()
+        self.assertEqual(ad.author, self.user)
+        self.assertEqual(str(ad.price), "199.50")
+        self.assertTrue(ad.image)
+
+    def test_cancel_and_blocked_account_cannot_publish(self):
+        Category.objects.create(name="Учебники")
+        for text in ("/sell", "Физика", "Отдам бесплатно", "Учебники", "Для первого курса", "Б/у", "Без фото"):
+            self.interact(text)
+        self.interact("/cancel")
+        self.interact("Опубликовать")
+        self.assertFalse(Ad.objects.exists())
+        self.user.is_active = False
+        self.user.save()
+        self.assertIn("подключи аккаунт", self.interact("/messages")["text"])

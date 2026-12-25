@@ -404,6 +404,8 @@ class TelegramAccount(models.Model):
     reminded_at = models.DateTimeField(null=True, blank=True)
     delivery_checked_at = models.DateTimeField(null=True, blank=True)
     delivery_lease_until = models.DateTimeField(null=True, blank=True)
+    bot_state = models.JSONField(default=dict, blank=True)
+    last_bot_message = models.PositiveBigIntegerField(default=0)
 
 
 class Response(models.Model):

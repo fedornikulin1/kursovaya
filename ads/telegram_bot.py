@@ -18,6 +18,7 @@ from .models import Message, TelegramAccount
 from .notifications import sync_notifications, visible_notifications
 from .selectors import catalogue
 from .telegram_auth import APP_DESTINATIONS
+from .telegram_dialog import handle_dialog
 
 
 LEASE_TIME = timedelta(minutes=12)
@@ -51,8 +52,8 @@ def opted_out():
     return {"alerts_enabled_at": None, "reminders_enabled_at": None, "delivery_lease_until": None}
 
 
-def json_object(request):
-    if len(request.body) > 128 * 1024:
+def json_object(request, limit=128 * 1024):
+    if len(request.body) > limit:
         return {}
     try:
         data = json.loads(request.body)
@@ -76,11 +77,15 @@ def webhook(request):
         settings.TELEGRAM_BOT_WEBHOOK_SECRET, request.headers.get("X-Telegram-Bot-Api-Secret-Token", ""),
     ):
         return HttpResponse(status=403)
-    reply = message_reply(json_object(request).get("message"))
+    worker = request.headers.get("X-Doska-Worker") == "1"
+    update = json_object(request, limit=1024 * 1024 if worker else 128 * 1024)
+    reply = message_reply(update.get("message"), interactive=worker)
+    if worker:
+        return JsonResponse({"reply": reply})
     return JsonResponse({"method": "sendMessage", **reply} if reply else {})
 
 
-def message_reply(message):
+def message_reply(message, *, interactive=False):
     if not isinstance(message, dict):
         return None
     chat, sender = message.get("chat"), message.get("from")
@@ -95,18 +100,23 @@ def message_reply(message):
         return None
     text = message.get("text")
     command = text.split(maxsplit=1)[0].split("@", 1)[0].lower() if isinstance(text, str) and text.strip() else ""
+    if interactive:
+        result = handle_dialog(chat_id, message, command)
+        if result is not None:
+            return result or None
     if command == "/start":
         accounts.update(bot_can_write=True)
         reply = ("Привет! Это ДоскаСВФУ. Здесь можно найти учебник, продать лишнее или договориться с соседями. "
-                 "Открой Доску, подключи аккаунт сайта или пригласи друга кнопкой ниже.")
+                 "Подключи аккаунт сайта, затем выбери /messages для ответа или /sell для публикации.")
         links = [("Открыть Доску", "home"), ("Настроить уведомления", "settings")]
     elif command == "/invite":
         reply = "Поделись ДоскаСВФУ с другом. Нажми кнопку и выбери, кому отправить ссылку."
         links = []
     elif command == "/catalog":
         reply, links = "Здесь можно найти предложения соседей по кампусу.", [("Открыть каталог", "home")]
-    elif command == "/messages":
-        reply, links = "Твои разговоры сохраняются в личных сообщениях Доски.", [("Открыть сообщения", "inbox")]
+    elif command in ("/messages", "/sell"):
+        reply = "Открой Доску и подключи аккаунт с доступом к площадке. Затем повтори команду."
+        links = [("Открыть Доску", "home")]
     elif command == "/stop":
         accounts.update(**opted_out())
         reply = "Подписки на сообщения и напоминания отключены. Их можно снова включить в настройках Доски."
@@ -120,7 +130,7 @@ def message_reply(message):
                  "Если автор указал Telegram, открой его профиль и нажми значок звонка в Telegram.")
         links = [("Открыть каталог", "home")]
     else:
-        reply = ("Сообщения другим участникам отправляются в разделе «Сообщения». "
+        reply = ("Ответить в диалоге — /messages. Разместить объявление — /sell. Отменить действие — /cancel. "
                  "Пригласить друга можно через /invite, открыть каталог — /catalog. "
                  "Подписки можно настроить через /settings, а выключить — /stop.")
         links = [("Открыть сообщения", "inbox"), ("Поддержка", "help")]
@@ -154,6 +164,7 @@ def alert_plan(account):
     updates = {}
     if message_count:
         text.append(f"Новых личных сообщений: {message_count}.")
+        text.append("Чтобы ответить здесь, нажми /messages.")
         links.append(("Сообщения", "inbox"))
         updates["alerted_message_id"] = message_id
     if notification_count:
@@ -206,6 +217,7 @@ def delivery(request):
         return JsonResponse({"reply": message_reply(data.get("message"))})
     if data.get("action") == "claim":
         now = timezone.now()
+        TelegramAccount.objects.filter(bot_state__expires__lt=int(now.timestamp())).update(bot_state={})
         due = TelegramAccount.objects.filter(bot_can_write=True, user__is_active=True).filter(
             Q(alerts_enabled_at__isnull=False) | Q(reminders_enabled_at__isnull=False),
             Q(delivery_lease_until__isnull=True) | Q(delivery_lease_until__lte=now),
